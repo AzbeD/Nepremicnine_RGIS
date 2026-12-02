@@ -81,7 +81,7 @@ jobs:
 
       - name: Build Docker image (lokalno, brez pusha)
         run: docker build -t ${{ env.IMAGE_NAME }}:ci -f ./Nepremicnine_RGIS/Dockerfile .
-
+        
       - name: Start API container
         run: >
           docker run -d --name rgis-api
