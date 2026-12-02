@@ -8,7 +8,7 @@ on:
 env:
   AZURE_WEBAPP_NAME: nepremicnine-rgis
   IMAGE_NAME: nepremicnine_rgis
-  POSTMAN_COLLECTION: Tests/postman/RGIS.postman_collection.json
+  POSTMAN_COLLECTION: Tests/postman/Nepremicnine_RGIS.postman_collection.json
   API_PORT: 8080
 
 jobs:
@@ -79,9 +79,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Build Docker image (lokalno, brez pusha)
+      - name: Build Docker image
         run: docker build -t ${{ env.IMAGE_NAME }}:ci -f ./Nepremicnine_RGIS/Dockerfile .
-        
+
       - name: Start API container
         run: >
           docker run -d --name rgis-api
