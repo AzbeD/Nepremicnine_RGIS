@@ -8,14 +8,15 @@ on:
 env:
   AZURE_WEBAPP_NAME: nepremicnine-rgis
   IMAGE_NAME: nepremicnine_rgis
+  POSTMAN_COLLECTION: Tests/postman/RGIS.postman_collection.json
+  API_PORT: 8080
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       checks: write
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -31,14 +32,14 @@ jobs:
       - name: Build
         run: dotnet build Nepremicnine_RGIS.Tests --configuration Release --no-restore
 
-      - name: Run MSTest Tests 
+      - name: Run MSTest Tests
         run: >
           dotnet test Nepremicnine_RGIS.Tests
           --configuration Release --no-build
           --logger "trx;LogFileName=test-results.trx"
           --collect "Code Coverage;Format=cobertura"
           --results-directory TestResults
-      
+
       - name: Test report
         uses: dorny/test-reporter@v2
         if: always()
@@ -46,11 +47,11 @@ jobs:
           name: MSTest rezultati
           path: TestResults/*.trx
           reporter: dotnet-trx
-      
+
       - name: Coverage report
         uses: danielpalme/ReportGenerator-Github-Action@v5
         if: always()
-        with: 
+        with:
           reports: TestResults/**/*.cobertura.xml
           targetdir: CoverageReport
           reporttypes: HtmlInLine;MarkdownSummaryGithub
@@ -62,17 +63,90 @@ jobs:
       - name: Upload results
         uses: actions/upload-artifact@v4
         if: always()
-        with:  
+        with:
           name: test-results
           path: |
             TestResults
             CoverageReport
 
-      - name: Restore
-        run: dotnet restore Nepremicnine_RGIS/Nepremicnine_RGIS.csproj
+  functional-test:
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-      - name: Build
-        run: dotnet build Nepremicnine_RGIS/Nepremicnine_RGIS.csproj --configuration Release --no-restore
+      - name: Build Docker image (lokalno, brez pusha)
+        run: docker build -t ${{ env.IMAGE_NAME }}:ci -f ./Nepremicnine_RGIS/Dockerfile .
+
+      - name: Start API container
+        run: >
+          docker run -d --name rgis-api
+          -p ${{ env.API_PORT }}:8080
+          -e ASPNETCORE_ENVIRONMENT=Development
+          ${{ env.IMAGE_NAME }}:ci
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:${{ env.API_PORT }}; then
+              echo "API je pripravljen"; exit 0
+            fi
+            echo "Čakam na API ($i/30)..."; sleep 2
+          done
+          echo "API se ni zagnal"; docker logs rgis-api; exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Check Postman collection exists
+        run: |
+          if [ ! -f "${{ env.POSTMAN_COLLECTION }}" ]; then
+            echo "::error::Zbirka ${{ env.POSTMAN_COLLECTION }} ne obstaja v repozitoriju"; exit 1
+          fi
+
+      - name: Run Postman functional tests
+        run: |
+          mkdir -p NewmanResults
+          newman run ${{ env.POSTMAN_COLLECTION }} \
+            --env-var "baseUrl=http://localhost:${{ env.API_PORT }}" \
+            --reporters cli,junit,htmlextra \
+            --reporter-junit-export NewmanResults/newman-results.xml \
+            --reporter-htmlextra-export NewmanResults/newman-report.html
+
+      - name: API container logs (ob napaki)
+        if: failure()
+        run: docker logs rgis-api
+
+      - name: Functional test report
+        uses: dorny/test-reporter@v2
+        if: always()
+        with:
+          name: Postman funkcionalni testi
+          path: NewmanResults/*.xml
+          reporter: java-junit
+
+      - name: Upload Newman results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: functional-test-results
+          path: NewmanResults
+
+  build:
+    runs-on: ubuntu-latest
+    needs: functional-test
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -82,7 +156,7 @@ jobs:
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-        
+
       - name: Build and push Docker Image
         uses: docker/build-push-action@v6
         with:
@@ -93,11 +167,13 @@ jobs:
             ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
             ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
 
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           images: index.docker.io/${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-        
-
