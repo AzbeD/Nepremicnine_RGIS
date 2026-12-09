@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Routing;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Nepremicnine_RGIS.Controllers;
@@ -26,6 +28,326 @@ namespace Nepremicnine_RGIS.Tests
             var result = await controller.Registracija(dto);
             var statusResult = Assert.IsInstanceOfType<StatusCodeResult>(result);
             Assert.AreEqual(201, statusResult.StatusCode);
+        }
+
+        private static OglasiController OglasiKontroler(BazaContext db, int? uporabnikId)
+        {
+            var identiteta = uporabnikId == null
+                ? new ClaimsIdentity()
+                : new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, uporabnikId.Value.ToString()) }, "Test");
+
+            return new OglasiController(db)
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identiteta) }
+                }
+            };
+        }
+
+        private static Uporabnik DodajUporabnika(BazaContext db, string ime, VlogaUporabnika vloga = VlogaUporabnika.Uporabnik, bool lahkoObjavlja = true)
+        {
+            var u = new Uporabnik { UporabniskoIme = ime, GesloHash = "x", Vloga = vloga, LahkoObjavlja = lahkoObjavlja };
+            db.Uporabniki.Add(u);
+            db.SaveChanges();
+            return u;
+        }
+
+        private static Oglas DodajOglas(BazaContext db, int prodajalecId, decimal cena = 100000)
+        {
+            var o = new Oglas
+            {
+                ProdajalecId = prodajalecId,
+                Naslov = "Testni oglas",
+                Opis = "Opis",
+                Cena = cena,
+                Lokacija = "Maribor",
+                Kvadratura = 50,
+                Tip = TipNepremicnine.Stanovanje
+            };
+            db.Oglasi.Add(o);
+            db.SaveChanges();
+            return o;
+        }
+
+        private static UstvariOglasDTO NovOglasDTO() => new UstvariOglasDTO
+        {
+            Naslov = "Stanovanje v centru",
+            Opis = "Svetlo stanovanje",
+            Cena = 150000,
+            Lokacija = "Maribor",
+            Kvadratura = 55,
+            SteviloSob = 2,
+            Tip = TipNepremicnine.Stanovanje
+        };
+
+        [TestMethod]
+        public async Task TestUstvariOglasOK()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+
+            var result = await OglasiKontroler(db, prodajalec.Id).Ustvari(NovOglasDTO());
+
+            var created = Assert.IsInstanceOfType<CreatedAtActionResult>(result.Result);
+            var oglas = Assert.IsInstanceOfType<OglasDTO>(created.Value);
+            Assert.AreEqual("Stanovanje v centru", oglas.Naslov);
+            Assert.AreEqual(2, oglas.SteviloSob);
+            Assert.AreEqual(prodajalec.Id, oglas.ProdajalecId);
+            Assert.AreEqual(1, await db.Oglasi.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestUstvariOglasBrezPrijave()
+        {
+            var db = NovaBaza();
+
+            var result = await OglasiKontroler(db, null).Ustvari(NovOglasDTO());
+
+            Assert.IsInstanceOfType<UnauthorizedObjectResult>(result.Result);
+            Assert.AreEqual(0, await db.Oglasi.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestUstvariOglasBrezPravice()
+        {
+            var db = NovaBaza();
+            var u = DodajUporabnika(db, "blokiran", lahkoObjavlja: false);
+
+            var result = await OglasiKontroler(db, u.Id).Ustvari(NovOglasDTO());
+
+            var status = Assert.IsInstanceOfType<ObjectResult>(result.Result);
+            Assert.AreEqual(403, status.StatusCode);
+        }
+
+        [TestMethod]
+        public async Task TestPodrobnostiPovecaOglede()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            await OglasiKontroler(db, kupec.Id).Podrobnosti(oglas.Id);
+            var result = await OglasiKontroler(db, null).Podrobnosti(oglas.Id);
+
+            Assert.AreEqual(2, result.Value!.SteviloOgledov);
+        }
+
+        [TestMethod]
+        public async Task TestPodrobnostiLastnikNePovecaOgledov()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, prodajalec.Id).Podrobnosti(oglas.Id);
+
+            Assert.AreEqual(0, result.Value!.SteviloOgledov);
+        }
+
+        [TestMethod]
+        public async Task TestPodrobnostiNeobstojecOglas()
+        {
+            var result = await OglasiKontroler(NovaBaza(), null).Podrobnosti(999);
+
+            Assert.IsInstanceOfType<NotFoundObjectResult>(result.Result);
+        }
+
+        [TestMethod]
+        public async Task TestUrediLastnik()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, prodajalec.Id).Uredi(oglas.Id, new UrediOglasDTO { Cena = 90000 });
+
+            Assert.AreEqual(90000, result.Value!.Cena);
+            Assert.AreEqual("Testni oglas", result.Value.Naslov);
+        }
+
+        [TestMethod]
+        public async Task TestUrediTujOglas()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var drug = DodajUporabnika(db, "drug");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, drug.Id).Uredi(oglas.Id, new UrediOglasDTO { Cena = 1 });
+
+            var status = Assert.IsInstanceOfType<ObjectResult>(result.Result);
+            Assert.AreEqual(403, status.StatusCode);
+            Assert.AreEqual(100000, (await db.Oglasi.FindAsync(oglas.Id))!.Cena);
+        }
+
+        [TestMethod]
+        public async Task TestIzbrisiLastnik()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, prodajalec.Id).Izbrisi(oglas.Id);
+
+            Assert.IsInstanceOfType<NoContentResult>(result);
+            Assert.AreEqual(0, await db.Oglasi.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestIzbrisiAdministrator()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var admin = DodajUporabnika(db, "admin", VlogaUporabnika.Administrator);
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, admin.Id).Izbrisi(oglas.Id);
+
+            Assert.IsInstanceOfType<NoContentResult>(result);
+            Assert.AreEqual(0, await db.Oglasi.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestIzbrisiTujOglas()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var drug = DodajUporabnika(db, "drug");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, drug.Id).Izbrisi(oglas.Id);
+
+            var status = Assert.IsInstanceOfType<ObjectResult>(result);
+            Assert.AreEqual(403, status.StatusCode);
+            Assert.AreEqual(1, await db.Oglasi.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestOznaciOddano()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, prodajalec.Id).OznaciOddano(oglas.Id, new OddanoDTO { JeOddano = true });
+
+            Assert.IsInstanceOfType<NoContentResult>(result);
+            Assert.IsTrue((await db.Oglasi.FindAsync(oglas.Id))!.JeOddano);
+        }
+
+        [TestMethod]
+        public async Task TestMojiOglasiSamoSvoji()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var drug = DodajUporabnika(db, "drug");
+            DodajOglas(db, prodajalec.Id);
+            DodajOglas(db, prodajalec.Id);
+            DodajOglas(db, drug.Id);
+
+            var result = await OglasiKontroler(db, prodajalec.Id).MojiOglasi();
+
+            Assert.AreEqual(2, result.Value!.Count);
+            Assert.IsTrue(result.Value.All(o => o.ProdajalecId == prodajalec.Id));
+        }
+
+        [TestMethod]
+        public async Task TestPriljubljeniDodajInSeznam()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var kontroler = OglasiKontroler(db, kupec.Id);
+
+            var dodaj = await kontroler.DodajMedPriljubljene(oglas.Id);
+            await kontroler.DodajMedPriljubljene(oglas.Id);
+            var seznam = await kontroler.MojiPriljubljeni();
+
+            var status = Assert.IsInstanceOfType<StatusCodeResult>(dodaj);
+            Assert.AreEqual(201, status.StatusCode);
+            Assert.AreEqual(1, seznam.Value!.Count);
+            Assert.AreEqual(1, seznam.Value[0].SteviloPriljubljenih);
+        }
+
+        [TestMethod]
+        public async Task TestPriljubljeniOdstrani()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var kontroler = OglasiKontroler(db, kupec.Id);
+            await kontroler.DodajMedPriljubljene(oglas.Id);
+
+            var result = await kontroler.OdstraniIzPriljubljenih(oglas.Id);
+
+            Assert.IsInstanceOfType<NoContentResult>(result);
+            Assert.AreEqual(0, await db.Priljubljeni.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestPrijavaOglasaDvakrat()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var kontroler = OglasiKontroler(db, kupec.Id);
+            var dto = new PrijavaOglasaDTO { Razlog = "Lazen oglas" };
+
+            var prva = await kontroler.PrijaviOglas(oglas.Id, dto);
+            var druga = await kontroler.PrijaviOglas(oglas.Id, dto);
+
+            Assert.AreEqual(201, Assert.IsInstanceOfType<StatusCodeResult>(prva).StatusCode);
+            Assert.IsInstanceOfType<ConflictObjectResult>(druga);
+            Assert.AreEqual(1, await db.Prijave.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestPrijaveSamoAdministrator()
+        {
+            var db = NovaBaza();
+            var kupec = DodajUporabnika(db, "kupec");
+            var admin = DodajUporabnika(db, "admin", VlogaUporabnika.Administrator);
+
+            var kupecResult = await OglasiKontroler(db, kupec.Id).SeznamPrijav();
+            var adminResult = await OglasiKontroler(db, admin.Id).SeznamPrijav();
+
+            Assert.AreEqual(403, Assert.IsInstanceOfType<ObjectResult>(kupecResult.Result).StatusCode);
+            Assert.IsNotNull(adminResult.Value);
+        }
+
+        [TestMethod]
+        public async Task TestOcenaPrepiseStaro()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var kontroler = OglasiKontroler(db, kupec.Id);
+
+            await kontroler.OceniOglas(oglas.Id, new OcenaOglasaDTO { Zvezdice = 2 });
+            await kontroler.OceniOglas(oglas.Id, new OcenaOglasaDTO { Zvezdice = 5 });
+            var podrobnosti = await OglasiKontroler(db, prodajalec.Id).Podrobnosti(oglas.Id);
+
+            Assert.AreEqual(1, podrobnosti.Value!.SteviloOcen);
+            Assert.AreEqual(5, podrobnosti.Value.PovprecnaOcena);
+        }
+
+        [TestMethod]
+        public async Task TestOcenaSvojegaOglasa()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+
+            var result = await OglasiKontroler(db, prodajalec.Id).OceniOglas(oglas.Id, new OcenaOglasaDTO { Zvezdice = 5 });
+
+            Assert.IsInstanceOfType<BadRequestObjectResult>(result);
+            Assert.AreEqual(0, await db.Ocene.CountAsync());
         }
     }
 }
