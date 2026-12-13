@@ -46,7 +46,7 @@ namespace Nepremicnine_RGIS.Controllers
             _db.Uporabniki.Add(uporabnik);
             await _db.SaveChangesAsync();
 
-            return StatusCode(201, $"Ustvarjen: {uporabnik.UporabniskoIme}, ID: {uporabnik.Id}");
+            return StatusCode(201);
         }
 
         [HttpPost("prijava")]
