@@ -14,7 +14,7 @@ namespace Nepremicnine_RGIS.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("BlokiranUporabnik", b =>
                 {
@@ -247,9 +247,6 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.Property<bool>("LahkoObjavlja")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Lokacija")
-                        .HasColumnType("TEXT");
 
                     b.Property<string>("UporabniskoIme")
                         .IsRequired()
