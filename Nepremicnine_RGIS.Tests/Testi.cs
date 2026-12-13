@@ -1,9 +1,16 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Nepremicnine_RGIS.Controllers;
+using System.ComponentModel.DataAnnotations;
 
 namespace Nepremicnine_RGIS.Tests
 {
@@ -16,10 +23,34 @@ namespace Nepremicnine_RGIS.Tests
             return new BazaContext(options);
         }
 
-        [TestMethod]
-        public async Task TestRegistracijaOK()
+        private ProfilController NovKontroler(BazaContext db)
         {
-            var controller = new AvtentikacijaController(NovaBaza());
+            var controller = new ProfilController(db);
+            
+            var authMock = new Mock<IAuthenticationService>();
+            authMock.Setup(a => a.SignInAsync(
+                It.IsAny<HttpContext>(),
+                It.IsAny<string>(),
+                It.IsAny<System.Security.Claims.ClaimsPrincipal>(),
+                It.IsAny<AuthenticationProperties>()))
+                .Returns(Task.CompletedTask);
+
+            var services = new ServiceCollection().AddSingleton(authMock.Object).BuildServiceProvider();
+
+            controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { RequestServices = services }
+            };
+
+            return controller;
+        }
+        private static string PreberiToken(OkObjectResult ok) => (string)ok.Value!.GetType().GetProperty("token")!.GetValue(ok.Value)!;
+
+        [TestMethod]
+        public async Task Test_Registracija_OK()
+        {
+            using var db = NovaBaza();
+            var controller = NovKontroler(db);
             var dto = new RegistracijaDTO
             {
                 UporabniskoIme = "user1",
@@ -349,5 +380,52 @@ namespace Nepremicnine_RGIS.Tests
             Assert.IsInstanceOfType<BadRequestObjectResult>(result);
             Assert.AreEqual(0, await db.Ocene.CountAsync());
         }
+
+        [TestMethod]
+        public async Task Test_Registracija_ZasedenoIme()
+        {
+            using var db = NovaBaza();
+            var controller = NovKontroler(db);
+
+            var dto = new RegistracijaDTO
+            {
+                UporabniskoIme = "user1",
+                Geslo = "Geslo123"
+            };
+            await controller.Registracija(dto);
+            var result = await controller.Registracija(dto);
+            Assert.IsInstanceOfType<ConflictObjectResult>(result);
+        }
+
+        [TestMethod]
+        public void Registracija_PrekratkoGeslo_DtoNiVeljaven()
+        {
+            var dto = new RegistracijaDTO { UporabniskoIme = "janez", Geslo = "abc" };
+            var napake = new List<ValidationResult>();
+
+            bool veljaven = Validator.TryValidateObject(
+                dto, new ValidationContext(dto), napake, true);
+
+            Assert.IsFalse(veljaven);
+        }
+
+        [TestMethod]
+        public async Task Prijava_OK()
+        {
+            using var db = NovaBaza();
+            var kontroler = NovKontroler(db);
+            await kontroler.Registracija(new RegistracijaDTO { 
+                UporabniskoIme = "janez", 
+                Geslo = "Geslo123" 
+            });
+
+            var result = await kontroler.Prijava(new PrijavaDTO { 
+                UporabniskoIme = "janez", 
+                Geslo = "Geslo123" 
+            });
+
+            Assert.IsInstanceOfType<OkResult>(result);
+        }
+
     }
 }

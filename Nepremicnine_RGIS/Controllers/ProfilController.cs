@@ -1,19 +1,26 @@
-using System.Data.Common;
-using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
+using Microsoft.IdentityModel.Tokens;
+using System.Data.Common;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
+using Moq;
 
 namespace Nepremicnine_RGIS.Controllers
 {
     [ApiController]
     [Route("api/auth/")]
-    public class AvtentikacijaController : ControllerBase
+    public class ProfilController : ControllerBase
     {
-        private readonly BazaContext _db;
-        
-        public AvtentikacijaController(BazaContext db)
+        private readonly BazaContext _db;        
+        public ProfilController(BazaContext db)
         {
             _db = db;
         }
@@ -43,7 +50,7 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpPost("prijava")]
         public async Task<IActionResult> Prijava(PrijavaDTO dto)
         {
-            var uporabnik = await _db.Uporabniki.FirstAsync(u => u.UporabniskoIme == dto.uporabniskoIme);
+            var uporabnik = await _db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == dto.UporabniskoIme);
             if(uporabnik == null)
             {
                 return Unauthorized("Napačno uporabniško ime ali geslo.");
@@ -56,9 +63,25 @@ namespace Nepremicnine_RGIS.Controllers
             {
                 return Unauthorized("Napačno uporabniško ime ali geslo.");
             }
-
-            return StatusCode(200);
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
+                new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme),
+                new Claim(ClaimTypes.Role, uporabnik.Vloga.ToString())
+            };
+            var identitedta = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identitedta));
+            return Ok();
         }
 
+        [Authorize]
+        [HttpPost("odjava")]
+        public async Task<IActionResult> Odjava()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Ok();
+        }
     }
 }
