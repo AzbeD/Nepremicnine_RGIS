@@ -24,6 +24,7 @@ namespace Nepremicnine_RGIS.Controllers
         {
             _db = db;
         }
+        private int TrenutniUporabnikid => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier));
 
         [HttpPost("registracija")]
         public async Task<IActionResult> Registracija(RegistracijaDTO dto)
@@ -47,6 +48,7 @@ namespace Nepremicnine_RGIS.Controllers
 
             return StatusCode(201);
         }
+
         [HttpPost("prijava")]
         public async Task<IActionResult> Prijava(PrijavaDTO dto)
         {
@@ -82,6 +84,24 @@ namespace Nepremicnine_RGIS.Controllers
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Ok();
+        }
+
+        [Authorize]
+        [HttpPut("uporabnik/uredi")]
+        public async Task<IActionResult> UrediProfil(UrediProfilDTO dto)
+        {
+            var uporabnik = await _db.Uporabniki.FindAsync(TrenutniUporabnikid);
+            if (uporabnik == null)
+                return NotFound();
+            bool zasedeno = await _db.Uporabniki.AnyAsync(u => u.UporabniskoIme == dto.UporabniskoIme && u.Id == uporabnik.Id);
+            if (zasedeno)
+                return Conflict("Uporabniško ime je že zasedeno");
+
+            uporabnik.UporabniskoIme = dto.UporabniskoIme;
+
+            await _db.SaveChangesAsync();
+            return NoContent();
+            
         }
     }
 }

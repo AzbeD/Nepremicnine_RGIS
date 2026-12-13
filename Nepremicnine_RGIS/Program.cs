@@ -33,6 +33,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<BazaContext>().Database.Migrate();
+}
 
 if (app.Environment.IsDevelopment())
 {
