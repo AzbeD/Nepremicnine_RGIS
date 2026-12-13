@@ -98,7 +98,7 @@ jobs:
             fi
             echo "Čakam na API ($i/30)..."; sleep 2
           done
-          echo "API se ni zagnal"; docker logs rgis-api; exit 1
+          echo "API se ni zagnal"; docker logs Nepremicnine_RGIS; exit 1
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -124,7 +124,7 @@ jobs:
 
       - name: API container logs (ob napaki)
         if: failure()
-        run: docker logs rgis-api
+        run: docker logs Nepremicnine_RGIS
 
       - name: Functional test report
         uses: dorny/test-reporter@v2
