@@ -7,6 +7,6 @@ public class RegistracijaDTO
 }
 public class PrijavaDTO
 {
-    [Required] public string uporabniskoIme {get; set; } = "";
+    [Required] public string UporabniskoIme {get; set; } = "";
     [Required] public string Geslo {get; set; } = "";
 }

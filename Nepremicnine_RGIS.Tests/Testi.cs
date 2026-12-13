@@ -19,21 +19,11 @@ namespace Nepremicnine_RGIS.Tests
             var options = new DbContextOptionsBuilder<BazaContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
             return new BazaContext(options);
         }
-        private IConfiguration NovaKonfiguracija()
-        {
-            return new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["Jwt:Key"] = "vsaj-32-znakov-dolg-skrivni-kljuc-123456",
-                    ["Jwt:Issuer"] = "Nepremicnine_RGIS",
-                    ["Jwt:Audience"] = "Nepremicnine_RGIS"
-                })
-                .Build();
-        }
+
         private ProfilController NovKontroler(BazaContext db)
         {
-            var controller = new ProfilController(db, NovaKonfiguracija());
-
+            var controller = new ProfilController(db);
+            
             var authMock = new Mock<IAuthenticationService>();
             authMock.Setup(a => a.SignInAsync(
                 It.IsAny<HttpContext>(),
@@ -107,7 +97,7 @@ namespace Nepremicnine_RGIS.Tests
             });
 
             var result = await kontroler.Prijava(new PrijavaDTO { 
-                uporabniskoIme = "janez", 
+                UporabniskoIme = "janez", 
                 Geslo = "Geslo123" 
             });
 

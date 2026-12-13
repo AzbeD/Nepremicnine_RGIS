@@ -19,13 +19,10 @@ namespace Nepremicnine_RGIS.Controllers
     [Route("api/auth/")]
     public class ProfilController : ControllerBase
     {
-        private readonly BazaContext _db;
-        private readonly IConfiguration _config;
-        
-        public ProfilController(BazaContext db, IConfiguration config)
+        private readonly BazaContext _db;        
+        public ProfilController(BazaContext db)
         {
             _db = db;
-            _config = config;
         }
 
         [HttpPost("registracija")]
@@ -53,7 +50,7 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpPost("prijava")]
         public async Task<IActionResult> Prijava(PrijavaDTO dto)
         {
-            var uporabnik = await _db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == dto.uporabniskoIme);
+            var uporabnik = await _db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == dto.UporabniskoIme);
             if(uporabnik == null)
             {
                 return Unauthorized("Napačno uporabniško ime ali geslo.");
