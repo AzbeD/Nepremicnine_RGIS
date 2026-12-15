@@ -27,8 +27,8 @@ namespace Nepremicnine_RGIS.Controllers
                 SteviloOgledov = o.SteviloOgledov,
                 DatumObjave = o.DatumObjave,
                 SteviloPriljubljenih = o.Priljubljeni.Count,
-                PovprecnaOcena = _db.Ocene.Where(oc => oc.OglasId == o.Id).Average(oc => (double?)oc.Zvezdice),
-                SteviloOcen = _db.Ocene.Count(oc => oc.OglasId == o.Id)
+                PovprecnaOcena = _db.OceneOglasov.Where(oc => oc.OglasId == o.Id).Average(oc => (double?)oc.Zvezdice),
+                SteviloOcen = _db.OceneOglasov.Count(oc => oc.OglasId == o.Id)
             });
 
         [HttpPost]
@@ -108,7 +108,7 @@ namespace Nepremicnine_RGIS.Controllers
             if (oglas.ProdajalecId != uporabnik.Id && uporabnik.Vloga != VlogaUporabnika.Administrator)
                 return StatusCode(403, "Brisete lahko samo svoje oglase.");
 
-            _db.Ocene.RemoveRange(_db.Ocene.Where(oc => oc.OglasId == id));
+            _db.OceneOglasov.RemoveRange(_db.OceneOglasov.Where(oc => oc.OglasId == id));
             _db.Prijave.RemoveRange(_db.Prijave.Where(p => p.OglasId == id));
             _db.Oglasi.Remove(oglas);
             await _db.SaveChangesAsync();
@@ -198,10 +198,10 @@ namespace Nepremicnine_RGIS.Controllers
             if (oglas == null) return NotFound("Oglas ne obstaja.");
             if (oglas.ProdajalecId == uporabnikId) return BadRequest("Svojega oglasa ne morete oceniti.");
 
-            var ocena = await _db.Ocene.FirstOrDefaultAsync(o => o.OglasId == id && o.AvtorId == uporabnikId);
+            var ocena = await _db.OceneOglasov.FirstOrDefaultAsync(o => o.OglasId == id && o.AvtorId == uporabnikId);
             if (ocena == null)
             {
-                _db.Ocene.Add(new Ocena { OglasId = id, AvtorId = uporabnikId.Value, Zvezdice = dto.Zvezdice });
+                _db.OceneOglasov.Add(new OcenaOglasa { OglasId = id, AvtorId = uporabnikId.Value, Zvezdice = dto.Zvezdice });
             }
             else
             {
@@ -218,10 +218,10 @@ namespace Nepremicnine_RGIS.Controllers
             var uporabnikId = TrenutniUporabnikId();
             if (uporabnikId == null) return Unauthorized("Prijava je obvezna.");
 
-            var ocena = await _db.Ocene.FirstOrDefaultAsync(o => o.OglasId == id && o.AvtorId == uporabnikId);
+            var ocena = await _db.OceneOglasov.FirstOrDefaultAsync(o => o.OglasId == id && o.AvtorId == uporabnikId);
             if (ocena == null) return NotFound("Tega oglasa niste ocenili.");
 
-            _db.Ocene.Remove(ocena);
+            _db.OceneOglasov.Remove(ocena);
             await _db.SaveChangesAsync();
             return NoContent();
         }

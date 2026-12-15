@@ -1,1 +1,1 @@
-public enum VlogaUporabnika { Uporabnik, Administrator }
+public enum VlogaUporabnika { Uporabnik = 0, Administrator = 1}

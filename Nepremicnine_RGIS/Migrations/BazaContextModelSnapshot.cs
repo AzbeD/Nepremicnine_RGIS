@@ -31,7 +31,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.ToTable("BlokiraniUporabniki");
                 });
 
-            modelBuilder.Entity("Ocena", b =>
+            modelBuilder.Entity("OcenaNajemodajalca", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -46,7 +46,32 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Property<int?>("OcenjeniUporabnikId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("OglasId")
+                    b.Property<int>("Zvezdice")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OcenjeniUporabnikId");
+
+                    b.HasIndex("AvtorId", "OcenjeniUporabnikId")
+                        .IsUnique();
+
+                    b.ToTable("OceneNajemodajalcev");
+                });
+
+            modelBuilder.Entity("OcenaOglasa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("AvtorId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DatumOcene")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OglasId")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Zvezdice")
@@ -54,13 +79,12 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AvtorId");
-
-                    b.HasIndex("OcenjeniUporabnikId");
-
                     b.HasIndex("OglasId");
 
-                    b.ToTable("Ocene");
+                    b.HasIndex("AvtorId", "OglasId")
+                        .IsUnique();
+
+                    b.ToTable("OceneOglasov");
                 });
 
             modelBuilder.Entity("Oglas", b =>
@@ -268,13 +292,13 @@ namespace Nepremicnine_RGIS.Migrations
                     b.HasOne("Uporabnik", "Bloker")
                         .WithMany()
                         .HasForeignKey("BlokerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Uporabnik", "Blokiran")
                         .WithMany()
                         .HasForeignKey("BlokiranId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Bloker");
@@ -282,26 +306,39 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Navigation("Blokiran");
                 });
 
-            modelBuilder.Entity("Ocena", b =>
+            modelBuilder.Entity("OcenaNajemodajalca", b =>
                 {
                     b.HasOne("Uporabnik", "Avtor")
                         .WithMany()
                         .HasForeignKey("AvtorId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Uporabnik", "OcenjeniUporabnik")
                         .WithMany()
                         .HasForeignKey("OcenjeniUporabnikId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("Oglas", "Oglas")
-                        .WithMany()
-                        .HasForeignKey("OglasId");
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Avtor");
 
                     b.Navigation("OcenjeniUporabnik");
+                });
+
+            modelBuilder.Entity("OcenaOglasa", b =>
+                {
+                    b.HasOne("Uporabnik", "Avtor")
+                        .WithMany()
+                        .HasForeignKey("AvtorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Oglas", "Oglas")
+                        .WithMany()
+                        .HasForeignKey("OglasId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Avtor");
 
                     b.Navigation("Oglas");
                 });

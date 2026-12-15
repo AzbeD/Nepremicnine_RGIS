@@ -23,7 +23,7 @@ namespace Nepremicnine_RGIS.Tests
             return new BazaContext(options);
         }
 
-        private ProfilController NovKontroler(BazaContext db)
+        private ProfilController ProfilKontroler(BazaContext db)
         {
             var controller = new ProfilController(db);
             
@@ -50,7 +50,7 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Registracija_OK()
         {
             using var db = NovaBaza();
-            var controller = NovKontroler(db);
+            var controller = ProfilKontroler(db);
             var dto = new RegistracijaDTO
             {
                 UporabniskoIme = "user1",
@@ -59,6 +59,143 @@ namespace Nepremicnine_RGIS.Tests
             var result = await controller.Registracija(dto);
             var statusResult = Assert.IsInstanceOfType<StatusCodeResult>(result);
             Assert.AreEqual(201, statusResult.StatusCode);
+        }
+
+        [TestMethod]
+        public async Task Test_Registracija_ZasedenoIme()
+        {
+            using var db = NovaBaza();
+            var controller = ProfilKontroler(db);
+
+            var dto = new RegistracijaDTO
+            {
+                UporabniskoIme = "user1",
+                Geslo = "Geslo123"
+            };
+            await controller.Registracija(dto);
+            var result = await controller.Registracija(dto);
+            Assert.IsInstanceOfType<ConflictObjectResult>(result);
+        }
+
+        [TestMethod]
+        public async Task Test_Prijava_OK()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "Geslo123"
+            });
+
+            var result = await kontroler.Prijava(new PrijavaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "Geslo123"
+            });
+
+            Assert.IsInstanceOfType<OkResult>(result);
+        }
+
+        [TestMethod]
+        public async Task Test_Prijava_NapacnoGeslo()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "Geslo123"
+            });
+
+            var result = await kontroler.Prijava(new PrijavaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "NapacnoGeslo"
+            });
+
+            Assert.IsInstanceOfType<UnauthorizedObjectResult>(result);
+
+        }
+
+        [TestMethod]
+        public async Task Test_Pregled_Prijavljenega_Profila_OK()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "Geslo123"
+            });
+
+            var uporabnik = await db.Uporabniki.FirstAsync(u => u.UporabniskoIme == "janez");
+
+            kontroler.ControllerContext.HttpContext.User = new ClaimsPrincipal(
+            new ClaimsIdentity(new[]
+            {
+                    new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
+                    new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme)
+            }, "test"));
+
+            var result = await kontroler.TrenutniUporabnik();
+
+            Assert.IsInstanceOfType<OkObjectResult>(result);
+        }
+
+        [TestMethod]
+        public async Task Test_Odjava_Ok()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "Geslo123"
+            });
+
+            var uporabnik = await db.Uporabniki.FirstAsync(u => u.UporabniskoIme == "janez");
+
+            kontroler.ControllerContext.HttpContext.User = new ClaimsPrincipal(
+            new ClaimsIdentity(new[]
+            {
+                    new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
+                    new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme)
+            }, "test"));
+
+            var result = await kontroler.Odjava();
+
+            Assert.IsInstanceOfType<OkResult>(result);
+        }
+
+        [TestMethod]
+        public async Task Test_Uredi_Profil()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+
+
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "janez",
+                Geslo = "Geslo123"
+            });
+
+            var uporabnik = await db.Uporabniki.FirstAsync(u => u.UporabniskoIme == "janez");
+
+            kontroler.ControllerContext.HttpContext.User = new ClaimsPrincipal(
+            new ClaimsIdentity(new[]
+            {
+                    new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
+                    new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme)
+            }, "test"));
+
+            var result = kontroler.UrediProfil(new UrediProfilDTO { UporabniskoIme = "NovoIme" });
+
+            Assert.AreEqual("NovoIme", uporabnik.UporabniskoIme);
         }
 
         private static OglasiController OglasiKontroler(BazaContext db, int? uporabnikId)
@@ -378,23 +515,7 @@ namespace Nepremicnine_RGIS.Tests
             var result = await OglasiKontroler(db, prodajalec.Id).OceniOglas(oglas.Id, new OcenaOglasaDTO { Zvezdice = 5 });
 
             Assert.IsInstanceOfType<BadRequestObjectResult>(result);
-            Assert.AreEqual(0, await db.Ocene.CountAsync());
-        }
-
-        [TestMethod]
-        public async Task Test_Registracija_ZasedenoIme()
-        {
-            using var db = NovaBaza();
-            var controller = NovKontroler(db);
-
-            var dto = new RegistracijaDTO
-            {
-                UporabniskoIme = "user1",
-                Geslo = "Geslo123"
-            };
-            await controller.Registracija(dto);
-            var result = await controller.Registracija(dto);
-            Assert.IsInstanceOfType<ConflictObjectResult>(result);
+            Assert.AreEqual(0, await db.OceneOglasov.CountAsync());
         }
 
         [TestMethod]
@@ -407,24 +528,6 @@ namespace Nepremicnine_RGIS.Tests
                 dto, new ValidationContext(dto), napake, true);
 
             Assert.IsFalse(veljaven);
-        }
-
-        [TestMethod]
-        public async Task Prijava_OK()
-        {
-            using var db = NovaBaza();
-            var kontroler = NovKontroler(db);
-            await kontroler.Registracija(new RegistracijaDTO { 
-                UporabniskoIme = "janez", 
-                Geslo = "Geslo123" 
-            });
-
-            var result = await kontroler.Prijava(new PrijavaDTO { 
-                UporabniskoIme = "janez", 
-                Geslo = "Geslo123" 
-            });
-
-            Assert.IsInstanceOfType<OkResult>(result);
         }
 
     }
