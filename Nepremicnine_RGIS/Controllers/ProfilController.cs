@@ -151,10 +151,10 @@ namespace Nepremicnine_RGIS.Controllers
             return Ok();
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> PregledUporabnika(int id)
+        [HttpGet("{username}")]
+        public async Task<IActionResult> PregledUporabnika(string username)
         {
-            var profil = await db.Uporabniki.Where(u => u.Id == id).Select
+            var profil = await db.Uporabniki.Where(u => u.UporabniskoIme == username).Select
                 (u => new
                 {
                     u.Id,
@@ -168,18 +168,20 @@ namespace Nepremicnine_RGIS.Controllers
         }
 
         [Authorize]
-        [HttpPost("oceni/{id}")]
-        public async Task<IActionResult> OcenjevanjeUporabnika(int id, OceniNajemodajalcaDTO dto)
+        [HttpPost("oceni/{username}")]
+        public async Task<IActionResult> OcenjevanjeUporabnika(string username, OceniNajemodajalcaDTO dto)
         {
-            var ocenjenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.Id == id);
+            var prijavljenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.Id == TrenutniUporabnikId);
 
-            if (id == TrenutniUporabnikId)
+            var ocenjenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
+
+            if (prijavljenProfil.Id == TrenutniUporabnikId)
                 return BadRequest("Ne morete oceniti samega sebe");
 
             if (ocenjenProfil == null)
                 return NotFound("Uporabnik ne obstaja");
 
-            var ocena = await db.OceneNajemodajalcev.FirstOrDefaultAsync(o => o.AvtorId == TrenutniUporabnikId && o.OcenjeniUporabnikId == id);
+            var ocena = await db.OceneNajemodajalcev.FirstOrDefaultAsync(o => o.AvtorId == TrenutniUporabnikId && o.OcenjeniUporabnikId == prijavljenProfil.Id);
 
             if(ocena == null)
             {
