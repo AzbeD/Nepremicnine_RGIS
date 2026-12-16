@@ -240,7 +240,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Property<bool>("ObvestilaVklopljena")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("StevilоSob")
+                    b.Property<int?>("SteviloSob")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("Tip")
