@@ -176,5 +176,23 @@ namespace Nepremicnine_RGIS.Controllers
                 DatumShranjevanja = s.DatumShranjevanja
             };
         }
+
+        // Brisanje shranjenga iskanja
+        [HttpDelete("shranjena/{id:int}")]
+        public async Task<IActionResult> IzbrisiShranjenoIskanje(int id)
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null) 
+                return Unauthorized("Prijava je obvezna.");
+
+            var shranjeno_iskanje = await _db.ShranjenaIskanja.FirstOrDefaultAsync(s => s.Id == id);
+            if(shranjeno_iskanje == null) 
+                return NotFound("Ni ga");
+            if(shranjeno_iskanje.UporabnikId != uporabnikId)
+                return StatusCode(403, "Napaka idja");
+            _db.ShranjenaIskanja.Remove(shranjeno_iskanje);
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
     }
 }

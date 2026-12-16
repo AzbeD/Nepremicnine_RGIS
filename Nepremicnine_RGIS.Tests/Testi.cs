@@ -815,6 +815,34 @@ namespace Nepremicnine_RGIS.Tests
             Assert.AreEqual(TipNepremicnine.Stanovanje, rezultati[0].Tip);
         }
 
+        [TestMethod] // za brisanje shranjenega iskanja
+        public async Task TestIzbrisiShranjenoIskanje()
+        {
+            using var db = NovaBaza();
+            var uporabnik = DodajUporabnika(db, "testni");
+            var iskanje = new ShranjenoIskanje
+            {
+                UporabnikId = uporabnik.Id,
+                Iskalniniz = "Maribor",
+                MinCena = 100000,
+                MaxCena = 200000,
+                DatumShranjevanja = DateTime.UtcNow
+            };
+            db.ShranjenaIskanja.Add(iskanje);
+            await db.SaveChangesAsync();
+            var kontroler = IskanjeKontroler(db, uporabnik.Id);
+
+            // Izbrisemo shranjeno iskanje
+            var odgovor = await kontroler.IzbrisiShranjenoIskanje(iskanje.Id);
+
+            // Prevermo ce je praznio
+            Assert.IsInstanceOfType<NoContentResult>(odgovor);
+
+            // Prevermo ce je izbrisano iz baze
+            var izbrisan = await db.ShranjenaIskanja.FirstOrDefaultAsync(s => s.Id == iskanje.Id);
+            Assert.IsNull(izbrisan);
+        }
+
 
     }
 }
