@@ -126,7 +126,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Property<int>("SteviloOgledov")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("StevilоSob")
+                    b.Property<int>("SteviloSob")
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("Tip")
