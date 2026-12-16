@@ -287,6 +287,46 @@ namespace Nepremicnine_RGIS.Migrations
                     b.ToTable("Uporabniki");
                 });
 
+            modelBuilder.Entity("ZgodovinaIskanja", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DatumIskanja")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Lokacija")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal?>("MaxCena")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("MaxKvadratura")
+                        .HasColumnType("REAL");
+
+                    b.Property<decimal?>("MinCena")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double?>("MinKvadratura")
+                        .HasColumnType("REAL");
+
+                    b.Property<int?>("SteviloSob")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("Tip")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UporabnikId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UporabnikId");
+
+                    b.ToTable("ZgodovinaIskanj");
+                });
+
             modelBuilder.Entity("BlokiranUporabnik", b =>
                 {
                     b.HasOne("Uporabnik", "Bloker")
@@ -415,6 +455,17 @@ namespace Nepremicnine_RGIS.Migrations
                 {
                     b.HasOne("Uporabnik", "Uporabnik")
                         .WithMany("ShranjenaIskanja")
+                        .HasForeignKey("UporabnikId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Uporabnik");
+                });
+
+            modelBuilder.Entity("ZgodovinaIskanja", b =>
+                {
+                    b.HasOne("Uporabnik", "Uporabnik")
+                        .WithMany()
                         .HasForeignKey("UporabnikId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
