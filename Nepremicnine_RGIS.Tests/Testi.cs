@@ -120,6 +120,21 @@ namespace Nepremicnine_RGIS.Tests
         }
 
         [TestMethod]
+        public async Task Test_Prijava_Neobstojec_Uporabnik()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+
+            var result = await kontroler.Prijava(new PrijavaDTO
+            {
+                UporabniskoIme = "neobstaja",
+                Geslo = "Geslo123"
+            });
+
+            Assert.IsInstanceOfType<UnauthorizedObjectResult>(result);
+        }
+
+        [TestMethod]
         public async Task Test_Pregled_Prijavljenega_Profila_OK()
         {
             using var db = NovaBaza();
@@ -193,9 +208,41 @@ namespace Nepremicnine_RGIS.Tests
                     new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme)
             }, "test"));
 
-            var result = kontroler.UrediProfil(new UrediProfilDTO { UporabniskoIme = "NovoIme" });
+            var result = await kontroler.UrediProfil(new UrediProfilDTO { UporabniskoIme = "NovoIme" });
 
             Assert.AreEqual("NovoIme", uporabnik.UporabniskoIme);
+        }
+
+        [TestMethod]
+        public async Task Test_Uredi_Profil_Zasedeno_Uporabnisko_Ime()
+        {
+            using var db = NovaBaza();
+            var kontroler = ProfilKontroler(db);
+
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "ZacetnoIme",
+                Geslo = "Geslo123"
+            });
+
+            await kontroler.Registracija(new RegistracijaDTO
+            {
+                UporabniskoIme = "ZasedenoIme",
+                Geslo = "Geslo123"
+            });
+
+            var uporabnik = await db.Uporabniki.FirstAsync(u => u.UporabniskoIme == "ZacetnoIme");
+
+            kontroler.ControllerContext.HttpContext.User = new ClaimsPrincipal(
+            new ClaimsIdentity(new[]
+            {
+                    new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
+                    new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme)
+            }, "test"));
+
+            var result = await kontroler.UrediProfil(new UrediProfilDTO { UporabniskoIme = "ZasedenoIme" });
+
+            Assert.IsInstanceOfType<ConflictObjectResult>(result);
         }
 
         private static OglasiController OglasiKontroler(BazaContext db, int? uporabnikId)
