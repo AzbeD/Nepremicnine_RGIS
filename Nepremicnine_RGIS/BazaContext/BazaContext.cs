@@ -10,6 +10,7 @@ public class BazaContext : DbContext
     public DbSet<Povprasevanje> Povprasevanja { get; set; }
     public DbSet<Priljubljen> Priljubljeni { get; set; }
     public DbSet<ShranjenoIskanje> ShranjenaIskanja { get; set; }
+    public DbSet<ZgodovinaIskanja> ZgodovinaIskanj { get; set; }
     public DbSet<OcenaNajemodajalca> OceneNajemodajalcev { get; set; }
     public DbSet<OcenaOglasa> OceneOglasov { get; set; }
     public DbSet<BlokiranUporabnik> BlokiraniUporabniki { get; set; }
