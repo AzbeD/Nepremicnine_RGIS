@@ -9,7 +9,7 @@ public class Oglas
     public decimal Cena { get; set; }
     public string Lokacija { get; set; } = "";
     public double Kvadratura { get; set; }
-    public int StevilоSob { get; set; }
+    public int SteviloSob { get; set; }
     public TipNepremicnine Tip { get; set; }
     public DateTime? DatumVselitve { get; set; }
     public bool JeOddano { get; set; }

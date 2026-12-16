@@ -20,7 +20,7 @@ namespace Nepremicnine_RGIS.Controllers
                 Cena = o.Cena,
                 Lokacija = o.Lokacija,
                 Kvadratura = o.Kvadratura,
-                SteviloSob = o.StevilоSob,
+                SteviloSob = o.SteviloSob,
                 Tip = o.Tip,
                 DatumVselitve = o.DatumVselitve,
                 JeOddano = o.JeOddano,
@@ -46,7 +46,7 @@ namespace Nepremicnine_RGIS.Controllers
                 Cena = dto.Cena,
                 Lokacija = dto.Lokacija.Trim(),
                 Kvadratura = dto.Kvadratura,
-                StevilоSob = dto.SteviloSob,
+                SteviloSob = dto.SteviloSob,
                 Tip = dto.Tip,
                 DatumVselitve = dto.DatumVselitve,
                 DatumObjave = DateTime.UtcNow
@@ -89,7 +89,7 @@ namespace Nepremicnine_RGIS.Controllers
             if (dto.Cena != null) oglas.Cena = dto.Cena.Value;
             if (dto.Lokacija != null) oglas.Lokacija = dto.Lokacija.Trim();
             if (dto.Kvadratura != null) oglas.Kvadratura = dto.Kvadratura.Value;
-            if (dto.SteviloSob != null) oglas.StevilоSob = dto.SteviloSob.Value;
+            if (dto.SteviloSob != null) oglas.SteviloSob = dto.SteviloSob.Value;
             if (dto.Tip != null) oglas.Tip = dto.Tip.Value;
             if (dto.DatumVselitve != null) oglas.DatumVselitve = dto.DatumVselitve;
 
