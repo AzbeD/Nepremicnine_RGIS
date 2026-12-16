@@ -9,7 +9,7 @@ using System.Security.Claims;
 namespace Nepremicnine_RGIS.Controllers
 {
     [ApiController]
-    [Route("api/profil/")]
+    [Route("api/profil/")] 
     public class ProfilController : ControllerBase
     {
         private readonly BazaContext db;        
