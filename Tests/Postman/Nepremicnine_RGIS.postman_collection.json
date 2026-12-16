@@ -169,7 +169,9 @@
             "exec": [
               "pm.test(\"Urejanje profila \" + pm.collectionVariables.get(\"PosodobljenoIme\") +  \" vrne 204\", function(){",
               "    pm.response.to.have.status(204)",
-              "})"
+              "})",
+              "",
+              "pm.collectionVariables.set(\"ime\", pm.collectionVariables.get(\"PosodobljenoIme\"));"
             ]
           }
         }
@@ -249,22 +251,123 @@
     },
     {
       "name": "Test_Odjava",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Odjava iz \" + pm.collectionVariables.get(\"ime\") +  \" vrne 200\", function(){",
+              "    pm.response.to.have.status(200)",
+              "})"
+            ]
+          }
+        }
+      ],
       "request": {
-        "method": "GET",
+        "method": "POST",
         "header": [],
         "url": {
-          "raw": ""
+          "raw": "https://nepremicnine-rgis-e3ehcwhahxapbshz.spaincentral-01.azurewebsites.net/api/profil/odjava",
+          "protocol": "https",
+          "host": [
+            "nepremicnine-rgis-e3ehcwhahxapbshz",
+            "spaincentral-01",
+            "azurewebsites",
+            "net"
+          ],
+          "path": [
+            "api",
+            "profil",
+            "odjava"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Test_Prijava_2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Prijava s \" + pm.collectionVariables.get(\"ime\") +  \" vrne 200\", function(){",
+              "    pm.response.to.have.status(200)",
+              "})",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"UporabniskoIme\": \"{{ime}}\",\r\n    \"Geslo\": \"Geslo123\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://nepremicnine-rgis-e3ehcwhahxapbshz.spaincentral-01.azurewebsites.net/api/profil/prijava",
+          "protocol": "https",
+          "host": [
+            "nepremicnine-rgis-e3ehcwhahxapbshz",
+            "spaincentral-01",
+            "azurewebsites",
+            "net"
+          ],
+          "path": [
+            "api",
+            "profil",
+            "prijava"
+          ]
         }
       },
       "response": []
     },
     {
       "name": "Test_Izbris_Profila",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Izbris profila \" + pm.collectionVariables.get(\"ime\") +  \" vrne 204\", function(){",
+              "    pm.response.to.have.status(204)",
+              "})",
+              ""
+            ]
+          }
+        }
+      ],
       "request": {
-        "method": "GET",
+        "method": "DELETE",
         "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": []
+        },
         "url": {
-          "raw": ""
+          "raw": "https://nepremicnine-rgis-e3ehcwhahxapbshz.spaincentral-01.azurewebsites.net/api/profil/izbrisi",
+          "protocol": "https",
+          "host": [
+            "nepremicnine-rgis-e3ehcwhahxapbshz",
+            "spaincentral-01",
+            "azurewebsites",
+            "net"
+          ],
+          "path": [
+            "api",
+            "profil",
+            "izbrisi"
+          ]
         }
       },
       "response": []
