@@ -1,56 +1,88 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc; // za spletni API
+using Microsoft.EntityFrameworkCore; // za bazo 
 
 namespace Nepremicnine_RGIS.Controllers
 {
     [ApiController]
-    [Route("api/iskanje")]
-    public class IskanjeController : ControllerBase
+    [Route("api/iskanje")] // url
+    public class IskanjeController : PrijavljenController 
     {
-        private readonly BazaContext _db;
+        public IskanjeController(BazaContext db) : base(db) {} // konstruktor za dotop do baze
 
-        public IskanjeController(BazaContext db)  // konektamo z bazo
+        private async Task<List<OglasDTO>> PoisciOglase(IskanjeDTO kriterij) // Tuki prejmemo iskalne kriterije pac od uporabnika (Maribor, 10, 9999999, 100, 200, 4, Stanovanje)
         {
-            _db = db;
-        }
-    
-        [HttpGet("nepremicnine")] // get 
-        public async Task<ActionResult<List<Oglas>>> IsciPoLokaciji([FromQuery] string? lokacija)
-        {
-            // Prevermo ali je uporabnik vnesel lokacijo
-            if (string.IsNullOrWhiteSpace(lokacija))
+            var poizvedba = _db.Oglasi.AsQueryable();
+
+            if(!string.IsNullOrWhiteSpace(kriterij.Lokacija)) // tuki prevermo ce splkh je lokacija notr
             {
-                return BadRequest("Vnesite lokacijo za iskanje.");
+                // lokacija je en niz (mesto, ulica, postna st.), zato iscemo ali jo vsebuje
+                var lokacija = kriterij.Lokacija.Trim().ToLower(); // odstranmo presledke pa damo na male crke
+                poizvedba = poizvedba.Where(o => o.Lokacija.ToLower().Contains(lokacija)); // pogledamo ce je lokacija oglasa ista kokr lokacija za iskanje
             }
+            if(kriterij.MinCena != null) // pregledamo ce je slucajn prazn znotri pa gledamo ustrezne kriterije
+                poizvedba = poizvedba.Where(o => o.Cena >= kriterij.MinCena);
+            if(kriterij.MaxCena != null) 
+                poizvedba = poizvedba.Where(o => o.Cena <= kriterij.MaxCena);
+            if(kriterij.MinKvadratura != null) 
+                poizvedba = poizvedba.Where(o => o.Kvadratura >= kriterij.MinKvadratura);
+            if(kriterij.MaxKvadratura != null) 
+                poizvedba = poizvedba.Where(o => o.Kvadratura <= kriterij.MaxKvadratura);
+            if(kriterij.SteviloSob != null) 
+                poizvedba = poizvedba.Where(o => o.SteviloSob == kriterij.SteviloSob);
+            if(kriterij.Tip != null) 
+                poizvedba = poizvedba.Where(o => o.Tip == kriterij.Tip);
 
-            // Odstranimo odvečne presledke in pretvorimo v male črke
-            string NasaLokacija = lokacija.Trim().ToLowerInvariant();
-
-            // Poiščemo ustrezne nepremičnine
-            var rezultati_vseh_nepremicnin_na_lokaciji = await _db.Oglasi
-                .AsNoTracking()
-                .Where(o => !o.JeOddano && o.Lokacija.ToLower().Contains(NasaLokacija)) // tuki filtriramo glede na Lokacijo pa če je oddan ali ne. Ker to ne sme bit
-                .OrderByDescending(o => o.DatumObjave)
-                .Select(o => new Oglas
+            return await poizvedba
+                .OrderByDescending(o => o.DatumObjave) // razvrstimo po datumi objave
+                .Select(o => new OglasDTO
                 {
                     Id = o.Id,
                     ProdajalecId = o.ProdajalecId,
+                    Prodajalec = o.Prodajalec.UporabniskoIme,
                     Naslov = o.Naslov,
                     Opis = o.Opis,
                     Cena = o.Cena,
                     Lokacija = o.Lokacija,
                     Kvadratura = o.Kvadratura,
-                    SteviloSob  = o.SteviloSob,
+                    SteviloSob = o.SteviloSob,
                     Tip = o.Tip,
                     DatumVselitve = o.DatumVselitve,
                     JeOddano = o.JeOddano,
                     SteviloOgledov = o.SteviloOgledov,
                     DatumObjave = o.DatumObjave,
-             
+                    SteviloPriljubljenih = o.Priljubljeni.Count,
+                    PovprecnaOcena = _db.OceneOglasov.Where(oc => oc.OglasId == o.Id).Average(oc => (double?)oc.Zvezdice),
+                    SteviloOcen = _db.OceneOglasov.Count(oc => oc.OglasId == o.Id)
                 })
-                .ToListAsync();
-            return Ok(rezultati_vseh_nepremicnin_na_lokaciji);
+                .ToListAsync(); // pretvormo v seznam
+        }
+
+        // Iskanje po lokaciji pa filtriranje - ubistvi je to tud filtriranj
+        [HttpGet] // za pridobivanje podatkov
+        public async Task<ActionResult<List<OglasDTO>>> Isci([FromQuery] IskanjeDTO vsi_kriteriji) // vzamemo iz urlja
+        {
+            var rezultati = await PoisciOglase(vsi_kriteriji); // dobimo seznam oglasov iz zgornje metode glede na podane kriterije
+
+            // TUKI SHRANIMO V ZGODOVINO ISKANJ !!!!
+            var uporabnikId = TrenutniUporabnikId(); // dobimo id uporabnika
+            if(uporabnikId != null && await _db.Uporabniki.AnyAsync(u => u.Id == uporabnikId)) // pogledamo ce sploh obstaja
+            {
+                _db.ZgodovinaIskanj.Add(new ZgodovinaIskanja // dodamo v zgodovino iskanja!!!
+                {
+                    UporabnikId = uporabnikId.Value,
+                    Lokacija = vsi_kriteriji.Lokacija?.Trim(),
+                    MinCena = vsi_kriteriji.MinCena,
+                    MaxCena = vsi_kriteriji.MaxCena,
+                    MinKvadratura = vsi_kriteriji.MinKvadratura,
+                    MaxKvadratura = vsi_kriteriji.MaxKvadratura,
+                    SteviloSob = vsi_kriteriji.SteviloSob,
+                    Tip = vsi_kriteriji.Tip,
+                    DatumIskanja = DateTime.UtcNow // to je za datum pa cas 
+                });
+                await _db.SaveChangesAsync(); // shranmo v bazo
+            }
+
+            return rezultati; // vrnemo rezultat (seznam ustreznih oglasov)
         }
     }
 }
-
