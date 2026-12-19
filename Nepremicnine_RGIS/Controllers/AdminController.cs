@@ -12,9 +12,7 @@ namespace Nepremicnine_RGIS.Controllers
 
         [HttpGet("uporabniki")]
         public async Task<IActionResult> Uporabniki() =>
-            Ok(await _db.Uporabniki.AsNoTracking()
-                .Select(u => new { u.Id, u.UporabniskoIme, u.Vloga, u.LahkoObjavlja, u.DatumUstvarjanja })
-                .ToListAsync());
+            Ok(await _db.Uporabniki.AsNoTracking().ToListAsync());
 
         [HttpGet("oglasi")]
         public async Task<IActionResult> Oglasi() =>

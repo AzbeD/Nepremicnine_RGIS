@@ -28,14 +28,27 @@ namespace Nepremicnine_RGIS.Controllers
         {
             var (uspeh, napaka) = await profil.Registracija(dto);
             if(!uspeh)
-                return NotFound(napaka);
+                return Conflict(napaka);
             return StatusCode(201);
         }
 
         [HttpPost("prijava")]
         public async Task<IActionResult> Prijava(PrijavaDTO dto)
         {
-            
+            var (uspeh, napaka, uporabnik) = await profil.Prijava(dto);
+            if (!uspeh)
+                return BadRequest("Napačno uporabniško ime ali geslo");
+
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
+                new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme),
+                new Claim(ClaimTypes.Role, uporabnik.Vloga.ToString())
+            };
+            var identitedta = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(identitedta));
             return Ok();
         }
 
@@ -43,22 +56,20 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpGet("trenutni")]
         public async Task<IActionResult> TrenutniUporabnik()
         {
-            var uporabnik = await db.Uporabniki.Where(u => u.Id == TrenutniUporabnikId).Select
-                (u => new
-                {
-                    u.Id,
-                    u.UporabniskoIme,
-                    u.DatumUstvarjanja,
-                    u.Priljubljeni,
-                    u.Oglasi,
-                    u.Povprasevanja,
-                    u.ShranjenaIskanja,
-                }).FirstOrDefaultAsync();
+            var (uspeh, napaka, uporabnik) = await profil.TrenutniUporabnik(TrenutniUporabnikId);
 
-            if (uporabnik == null)
-                return Unauthorized("Trenutno nisete prijavljeni.");
+            var uporabnikVracanje = await db.Uporabniki.Where(u => u.Id == TrenutniUporabnikId).Select(u => new
+            {
+            u.Id,
+                u.UporabniskoIme,
+                u.DatumUstvarjanja,
+                u.Priljubljeni,
+                u.Oglasi,
+                u.Povprasevanja,
+                u.ShranjenaIskanja,
+            }).FirstOrDefaultAsync();
 
-            return Ok(uporabnik);
+            return Ok(uporabnikVracanje);
         }
 
         [Authorize]
@@ -127,6 +138,8 @@ namespace Nepremicnine_RGIS.Controllers
                 {
                     u.Id,
                     u.UporabniskoIme,
+                    PovprecnaOcena = db.OceneNajemodajalcev.Where(o => o.OcenjeniUporabnikId == u.Id).Average(o => (double?)o.Zvezdice),
+                    SteviloOcen = db.OceneNajemodajalcev.Where(o => o.OcenjeniUporabnikId == u.Id).Count(),
                     u.DatumUstvarjanja,
                     Oglasi = u.Oglasi.Select(o => new { o.Id, o.Naslov })
                 }).FirstOrDefaultAsync();
@@ -143,7 +156,7 @@ namespace Nepremicnine_RGIS.Controllers
 
             var ocenjenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
 
-            if (prijavljenProfil.Id == TrenutniUporabnikId)
+            if (ocenjenProfil.Id == TrenutniUporabnikId)
                 return BadRequest("Ne morete oceniti samega sebe");
 
             if (ocenjenProfil == null)
@@ -181,15 +194,18 @@ namespace Nepremicnine_RGIS.Controllers
             return NoContent();
         }
 
-        //[HttpPost("blokiraj/{username}")]
-        //public async Task<IActionResult> BlokirajUporabnika(string username)
-        //{
-        //    var bloker = await db.Uporabniki.FindAsync(TrenutniUporabnikId);
-        //    var blokiran = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
-
-        //    if (blokiran == null)
-        //        return NotFound("Uporabnik s tem uporabniškim imenom ne obstaja");
-            
-        //}
+        [Authorize]
+        [HttpPost("blokiraj/{username}")]
+        public async Task<IActionResult> BlokirajUporabnika(string username)
+        {
+            var (uspeh, napaka, status) = await profil.BlokirajUporabnika(username, TrenutniUporabnikId);
+            if (!uspeh && status == FunkcijeProfil.BlokadaRezultat.NeObstaja)
+                return NotFound(napaka);
+            else if (!uspeh && status == FunkcijeProfil.BlokadaRezultat.SamSebe)
+                return BadRequest(napaka);
+            else if (!uspeh && status == FunkcijeProfil.BlokadaRezultat.ZeBlokiran)
+                return Conflict(napaka);
+            return NoContent();
+        }
     }
 }
