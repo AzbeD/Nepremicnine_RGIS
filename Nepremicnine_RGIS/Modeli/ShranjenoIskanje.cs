@@ -9,7 +9,7 @@ public class ShranjenoIskanje
     public decimal? MaxCena { get; set; }
     public double? MinKvadratura { get; set; }
     public double? MaxKvadratura { get; set; }
-    public int? StevilоSob { get; set; }
+    public int? SteviloSob { get; set; }
     public TipNepremicnine? Tip { get; set; }
     public bool ObvestilaVklopljena { get; set; } = true;
     public DateTime DatumShranjevanja { get; set; } = DateTime.UtcNow;
