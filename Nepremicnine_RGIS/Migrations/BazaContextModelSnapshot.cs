@@ -28,7 +28,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("BlokiranId");
 
-                    b.ToTable("BlokiraniUporabniki");
+                    b.ToTable("BlokiraniUporabniki", (string)null);
                 });
 
             modelBuilder.Entity("OcenaNajemodajalca", b =>
@@ -56,7 +56,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.HasIndex("AvtorId", "OcenjeniUporabnikId")
                         .IsUnique();
 
-                    b.ToTable("OceneNajemodajalcev");
+                    b.ToTable("OceneNajemodajalcev", (string)null);
                 });
 
             modelBuilder.Entity("OcenaOglasa", b =>
@@ -84,7 +84,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.HasIndex("AvtorId", "OglasId")
                         .IsUnique();
 
-                    b.ToTable("OceneOglasov");
+                    b.ToTable("OceneOglasov", (string)null);
                 });
 
             modelBuilder.Entity("Oglas", b =>
@@ -136,7 +136,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("ProdajalecId");
 
-                    b.ToTable("Oglasi");
+                    b.ToTable("Oglasi", (string)null);
                 });
 
             modelBuilder.Entity("Povprasevanje", b =>
@@ -167,7 +167,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("OglasId");
 
-                    b.ToTable("Povprasevanja");
+                    b.ToTable("Povprasevanja", (string)null);
                 });
 
             modelBuilder.Entity("Prijava", b =>
@@ -195,7 +195,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("PrijaviteljId");
 
-                    b.ToTable("Prijave");
+                    b.ToTable("Prijave", (string)null);
                 });
 
             modelBuilder.Entity("Priljubljen", b =>
@@ -210,7 +210,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("OglasId");
 
-                    b.ToTable("Priljubljeni");
+                    b.ToTable("Priljubljeni", (string)null);
                 });
 
             modelBuilder.Entity("ShranjenoIskanje", b =>
@@ -253,7 +253,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("UporabnikId");
 
-                    b.ToTable("ShranjenaIskanja");
+                    b.ToTable("ShranjenaIskanja", (string)null);
                 });
 
             modelBuilder.Entity("Uporabnik", b =>
@@ -284,7 +284,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.HasIndex("UporabniskoIme")
                         .IsUnique();
 
-                    b.ToTable("Uporabniki");
+                    b.ToTable("Uporabniki", (string)null);
                 });
 
             modelBuilder.Entity("ZgodovinaIskanja", b =>
@@ -324,7 +324,7 @@ namespace Nepremicnine_RGIS.Migrations
 
                     b.HasIndex("UporabnikId");
 
-                    b.ToTable("ZgodovinaIskanj");
+                    b.ToTable("ZgodovinaIskanj", (string)null);
                 });
 
             modelBuilder.Entity("BlokiranUporabnik", b =>
