@@ -213,6 +213,6 @@ namespace Nepremicnine_RGIS.Controllers
             return NoContent();
         }
 
-        
+
     }
 }
