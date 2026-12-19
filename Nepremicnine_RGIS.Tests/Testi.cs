@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nepremicnine_RGIS.Controllers;
 using System.ComponentModel.DataAnnotations;
+using Nepremicnine_RGIS.Profil;
 
 namespace Nepremicnine_RGIS.Tests
 {
@@ -23,9 +24,9 @@ namespace Nepremicnine_RGIS.Tests
             return new BazaContext(options);
         }
 
-        private ProfilController ProfilKontroler(BazaContext db)
+        private ProfilController ProfilKontroler(BazaContext db, FunkcijeProfil profil)
         {
-            var controller = new ProfilController(db);
+            var controller = new ProfilController(db, profil);
             
             var authMock = new Mock<IAuthenticationService>();
             authMock.Setup(a => a.SignInAsync(
@@ -50,7 +51,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Registracija_OK()
         {
             using var db = NovaBaza();
-            var controller = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var controller = ProfilKontroler(db, profil);
             var dto = new RegistracijaDTO
             {
                 UporabniskoIme = "user1",
@@ -65,7 +67,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Registracija_ZasedenoIme()
         {
             using var db = NovaBaza();
-            var controller = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var controller = ProfilKontroler(db, profil);
 
             var dto = new RegistracijaDTO
             {
@@ -81,7 +84,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Prijava_OK()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
             await kontroler.Registracija(new RegistracijaDTO
             {
                 UporabniskoIme = "janez",
@@ -101,7 +105,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Prijava_NapacnoGeslo()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
 
             await kontroler.Registracija(new RegistracijaDTO
             {
@@ -123,7 +128,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Prijava_Neobstojec_Uporabnik()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
 
             var result = await kontroler.Prijava(new PrijavaDTO
             {
@@ -138,7 +144,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Pregled_Prijavljenega_Profila_OK()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
 
             await kontroler.Registracija(new RegistracijaDTO
             {
@@ -164,7 +171,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Odjava_Ok()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
 
             await kontroler.Registracija(new RegistracijaDTO
             {
@@ -190,7 +198,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Uredi_Profil()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
 
 
             await kontroler.Registracija(new RegistracijaDTO
@@ -217,7 +226,8 @@ namespace Nepremicnine_RGIS.Tests
         public async Task Test_Uredi_Profil_Zasedeno_Uporabnisko_Ime()
         {
             using var db = NovaBaza();
-            var kontroler = ProfilKontroler(db);
+            var profil = new FunkcijeProfil(db);
+            var kontroler = ProfilKontroler(db, profil);
 
             await kontroler.Registracija(new RegistracijaDTO
             {

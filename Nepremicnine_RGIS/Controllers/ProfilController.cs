@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Nepremicnine_RGIS.Profil;
 using System.Security.Claims;
 
 namespace Nepremicnine_RGIS.Controllers
@@ -12,62 +13,29 @@ namespace Nepremicnine_RGIS.Controllers
     [Route("api/profil/")] 
     public class ProfilController : ControllerBase
     {
-        private readonly BazaContext db;        
-        public ProfilController(BazaContext db)
+        private readonly BazaContext db;
+        private readonly FunkcijeProfil profil;
+
+        public ProfilController(BazaContext db, FunkcijeProfil profil)
         {
             this.db = db;
+            this.profil = profil;
         }
         private int TrenutniUporabnikId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         [HttpPost("registracija")]
         public async Task<IActionResult> Registracija(RegistracijaDTO dto)
         {
-            bool obstaja = await db.Uporabniki.AnyAsync(u => u.UporabniskoIme == dto.UporabniskoIme);
-            if (obstaja)
-            {
-                return Conflict("Uporabniško ime je že zasedeno");
-            }
-
-            var hasher = new PasswordHasher<Uporabnik>();
-
-            var uporabnik = new Uporabnik
-            {
-                UporabniskoIme = dto.UporabniskoIme,
-            };
-            uporabnik.GesloHash = hasher.HashPassword(uporabnik, dto.Geslo);
-            uporabnik.Vloga = VlogaUporabnika.Uporabnik;
-            db.Uporabniki.Add(uporabnik);
-            await db.SaveChangesAsync();
-
+            var (uspeh, napaka) = await profil.Registracija(dto);
+            if(!uspeh)
+                return NotFound(napaka);
             return StatusCode(201);
         }
 
         [HttpPost("prijava")]
         public async Task<IActionResult> Prijava(PrijavaDTO dto)
         {
-            var uporabnik = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == dto.UporabniskoIme);
-            if(uporabnik == null)
-            {
-                return Unauthorized("Napačno uporabniško ime ali geslo.");
-            }
-
-            var hasher =  new PasswordHasher<Uporabnik>();
-            var rezultat = hasher.VerifyHashedPassword(uporabnik, uporabnik.GesloHash, dto.Geslo);
-
-            if(rezultat == PasswordVerificationResult.Failed)
-            {
-                return Unauthorized("Napačno uporabniško ime ali geslo.");
-            }
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
-                new Claim(ClaimTypes.Name, uporabnik.UporabniskoIme),
-                new Claim(ClaimTypes.Role, uporabnik.Vloga.ToString())
-            };
-            var identitedta = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-            await HttpContext.SignInAsync(
-                CookieAuthenticationDefaults.AuthenticationScheme,
-                new ClaimsPrincipal(identitedta));
+            
             return Ok();
         }
 
@@ -213,6 +181,15 @@ namespace Nepremicnine_RGIS.Controllers
             return NoContent();
         }
 
-        
+        //[HttpPost("blokiraj/{username}")]
+        //public async Task<IActionResult> BlokirajUporabnika(string username)
+        //{
+        //    var bloker = await db.Uporabniki.FindAsync(TrenutniUporabnikId);
+        //    var blokiran = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
+
+        //    if (blokiran == null)
+        //        return NotFound("Uporabnik s tem uporabniškim imenom ne obstaja");
+            
+        //}
     }
 }
