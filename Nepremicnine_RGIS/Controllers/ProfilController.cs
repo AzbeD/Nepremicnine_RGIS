@@ -156,13 +156,13 @@ namespace Nepremicnine_RGIS.Controllers
 
             var ocenjenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
 
-            if (ocenjenProfil.Id == TrenutniUporabnikId)
-                return BadRequest("Ne morete oceniti samega sebe");
-
             if (ocenjenProfil == null)
                 return NotFound("Uporabnik ne obstaja");
 
-            var ocena = await db.OceneNajemodajalcev.FirstOrDefaultAsync(o => o.AvtorId == TrenutniUporabnikId && o.OcenjeniUporabnikId == prijavljenProfil.Id);
+            if (ocenjenProfil.Id == TrenutniUporabnikId)
+                return BadRequest("Ne morete oceniti samega sebe");
+
+            var ocena = await db.OceneNajemodajalcev.FirstOrDefaultAsync(o => o.AvtorId == TrenutniUporabnikId && o.OcenjeniUporabnikId == ocenjenProfil.Id);
 
             if(ocena == null)
             {
