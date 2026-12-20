@@ -84,5 +84,115 @@ namespace Nepremicnine_RGIS.Controllers
 
             return rezultati; // vrnemo rezultat (seznam ustreznih oglasov)
         }
+
+
+
+
+        // SHRANJENAVNJE ISKANJA
+        [HttpPost("shranjevanje")] // post api/iskanje/shranjevanje
+        public async Task<ActionResult<ShranjenoIskanjeDTO>> ShranjevanjeIskanja(IskanjeDTO kriterij_iskanja)
+        {
+            var uporabnikId = TrenutniUporabnikId(); // dobimo id od prjavlenga uporabnika
+            if(uporabnikId == null) 
+                return Unauthorized("Prijava je obvezna."); // 401
+
+            var iskanje = new ShranjenoIskanje // to pol shranmo v bazo
+            {
+                UporabnikId = uporabnikId.Value,
+                Iskalniniz = kriterij_iskanja.Lokacija?.Trim(),
+                MinCena = kriterij_iskanja.MinCena,
+                MaxCena = kriterij_iskanja.MaxCena,
+                MinKvadratura = kriterij_iskanja.MinKvadratura,
+                MaxKvadratura = kriterij_iskanja.MaxKvadratura,
+                SteviloSob = kriterij_iskanja.SteviloSob,
+                Tip = kriterij_iskanja.Tip,
+                DatumShranjevanja = DateTime.UtcNow
+            };
+
+            _db.ShranjenaIskanja.Add(iskanje); 
+            await _db.SaveChangesAsync(); // shranmo v bazo
+            return StatusCode(201, VShranjenoDTO(iskanje)); // ce je ok vrne 201
+        }
+
+        [HttpGet("shranjevanje")]
+        public async Task<ActionResult<List<ShranjenoIskanjeDTO>>> ShranjenaIskanja()
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null) 
+                return Unauthorized("Prijava je obvezna.");
+
+            var iskanja = await _db.ShranjenaIskanja
+                .Where(s => s.UporabnikId == uporabnikId) // filtriamo skoz shranjena iskanja
+                .OrderByDescending(s => s.DatumShranjevanja)
+                .ToListAsync();
+
+            var seznam = new List<ShranjenoIskanjeDTO>(); // tuki bomo shranl vsa shranjena iskanja
+            foreach (var s in iskanja)
+            {
+                seznam.Add(VShranjenoDTO(s));
+            }
+            return seznam; // dobimo seznam vseh shranjenih iskanj od uporabnika
+        }
+
+        // UPORABA SHRNAJENEGA ISKANJA
+        [HttpGet("shranjevanje/{id:int}/rezultati")] // id rabmo od uporabnika
+        public async Task<ActionResult<List<OglasDTO>>> PonovnaUporabaShranjenegaIskanja(int id)
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null) 
+                return Unauthorized("Prijava je obvezna.");
+
+            var s = await _db.ShranjenaIskanja.FirstOrDefaultAsync(s => s.Id == id); // iscemo shranjeno iskanje ko a id enak kot id iz parametru metode
+            if(s == null) 
+                return NotFound("Ne obstaja.");
+            if(s.UporabnikId != uporabnikId) 
+                return StatusCode(403, "Neki ni ok");
+
+            var kriteriji = new IskanjeDTO // sestavmo iskalne kriterije kokr jih je uporabnik shranu
+            {
+                Lokacija = s.Iskalniniz,
+                MinCena = s.MinCena,
+                MaxCena = s.MaxCena,
+                MinKvadratura = s.MinKvadratura,
+                MaxKvadratura = s.MaxKvadratura,
+                SteviloSob = s.SteviloSob,
+                Tip = s.Tip
+            };
+            return await PoisciOglase(kriteriji); // poisce oglas
+        }
+
+        private ShranjenoIskanjeDTO VShranjenoDTO(ShranjenoIskanje s)
+        {
+            return new ShranjenoIskanjeDTO
+            {
+                Id = s.Id,
+                Lokacija = s.Iskalniniz,
+                MinCena = s.MinCena,
+                MaxCena = s.MaxCena,
+                MinKvadratura = s.MinKvadratura,
+                MaxKvadratura = s.MaxKvadratura,
+                SteviloSob = s.SteviloSob,
+                Tip = s.Tip,
+                DatumShranjevanja = s.DatumShranjevanja
+            };
+        }
+
+        // Brisanje shranjenga iskanja
+        [HttpDelete("shranjena/{id:int}")]
+        public async Task<IActionResult> IzbrisiShranjenoIskanje(int id)
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null) 
+                return Unauthorized("Prijava je obvezna.");
+
+            var shranjeno_iskanje = await _db.ShranjenaIskanja.FirstOrDefaultAsync(s => s.Id == id);
+            if(shranjeno_iskanje == null) 
+                return NotFound("Ni ga");
+            if(shranjeno_iskanje.UporabnikId != uporabnikId)
+                return StatusCode(403, "Napaka idja");
+            _db.ShranjenaIskanja.Remove(shranjeno_iskanje);
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
     }
 }

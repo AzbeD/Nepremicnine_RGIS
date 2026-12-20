@@ -10,8 +10,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Nepremicnine_RGIS.Migrations
 {
     [DbContext(typeof(BazaContext))]
-    [Migration("20261219213213_MigracijaNova")]
-    partial class MigracijaNova
+    [Migration("20261216233107_DodajShranjenaIskanja")]
+    partial class DodajShranjenaIskanja
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -243,7 +243,7 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Property<bool>("ObvestilaVklopljena")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int?>("StevilоSob")
+                    b.Property<int?>("SteviloSob")
                         .HasColumnType("INTEGER");
 
                     b.Property<int?>("Tip")

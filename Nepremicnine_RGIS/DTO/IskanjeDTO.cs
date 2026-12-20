@@ -10,3 +10,16 @@ public class IskanjeDTO
     [Range(0, 9999999999)] public int? SteviloSob { get; set; }
     [EnumDataType(typeof(TipNepremicnine))] public TipNepremicnine? Tip { get; set; }
 }
+
+public class ShranjenoIskanjeDTO
+{
+    public int Id { get; set; }
+    public string? Lokacija { get; set; }
+    public decimal? MinCena { get; set; }
+    public decimal? MaxCena { get; set; }
+    public double? MinKvadratura { get; set; }
+    public double? MaxKvadratura { get; set; }
+    public int? SteviloSob { get; set; }
+    public TipNepremicnine? Tip { get; set; }
+    public DateTime DatumShranjevanja { get; set; }
+}
