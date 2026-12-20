@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Nepremicnine_RGIS.Profil;
 using System.Security.Claims;
 
 namespace Nepremicnine_RGIS.Controllers
@@ -12,52 +13,32 @@ namespace Nepremicnine_RGIS.Controllers
     [Route("api/profil/")] 
     public class ProfilController : ControllerBase
     {
-        private readonly BazaContext db;        
-        public ProfilController(BazaContext db)
+        private readonly BazaContext db;
+        private readonly FunkcijeProfil profil;
+
+        public ProfilController(BazaContext db, FunkcijeProfil profil)
         {
             this.db = db;
+            this.profil = profil;
         }
         private int TrenutniUporabnikId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
         [HttpPost("registracija")]
         public async Task<IActionResult> Registracija(RegistracijaDTO dto)
         {
-            bool obstaja = await db.Uporabniki.AnyAsync(u => u.UporabniskoIme == dto.UporabniskoIme);
-            if (obstaja)
-            {
-                return Conflict("Uporabniško ime je že zasedeno");
-            }
-
-            var hasher = new PasswordHasher<Uporabnik>();
-
-            var uporabnik = new Uporabnik
-            {
-                UporabniskoIme = dto.UporabniskoIme,
-            };
-            uporabnik.GesloHash = hasher.HashPassword(uporabnik, dto.Geslo);
-            uporabnik.Vloga = VlogaUporabnika.Uporabnik;
-            db.Uporabniki.Add(uporabnik);
-            await db.SaveChangesAsync();
-
+            var (uspeh, napaka) = await profil.Registracija(dto);
+            if(!uspeh)
+                return Conflict(napaka);
             return StatusCode(201);
         }
 
         [HttpPost("prijava")]
         public async Task<IActionResult> Prijava(PrijavaDTO dto)
         {
-            var uporabnik = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == dto.UporabniskoIme);
-            if(uporabnik == null)
-            {
-                return Unauthorized("Napačno uporabniško ime ali geslo.");
-            }
+            var (uspeh, napaka, uporabnik) = await profil.Prijava(dto);
+            if (!uspeh)
+                return BadRequest("Napačno uporabniško ime ali geslo");
 
-            var hasher =  new PasswordHasher<Uporabnik>();
-            var rezultat = hasher.VerifyHashedPassword(uporabnik, uporabnik.GesloHash, dto.Geslo);
-
-            if(rezultat == PasswordVerificationResult.Failed)
-            {
-                return Unauthorized("Napačno uporabniško ime ali geslo.");
-            }
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, uporabnik.Id.ToString()),
@@ -75,22 +56,23 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpGet("trenutni")]
         public async Task<IActionResult> TrenutniUporabnik()
         {
-            var uporabnik = await db.Uporabniki.Where(u => u.Id == TrenutniUporabnikId).Select
-                (u => new
-                {
-                    u.Id,
-                    u.UporabniskoIme,
-                    u.DatumUstvarjanja,
-                    u.Priljubljeni,
-                    u.Oglasi,
-                    u.Povprasevanja,
-                    u.ShranjenaIskanja,
-                }).FirstOrDefaultAsync();
+            var (uspeh, napaka, uporabnik) = await profil.TrenutniUporabnik(TrenutniUporabnikId);
 
-            if (uporabnik == null)
-                return Unauthorized("Trenutno nisete prijavljeni.");
+            if (!uspeh) 
+                return Unauthorized(napaka);
 
-            return Ok(uporabnik);
+            var uporabnikVracanje = await db.Uporabniki.Where(u => u.Id == TrenutniUporabnikId).Select(u => new
+            {
+            u.Id,
+                u.UporabniskoIme,
+                u.DatumUstvarjanja,
+                u.Priljubljeni,
+                u.Oglasi,
+                u.Povprasevanja,
+                u.ShranjenaIskanja,
+            }).FirstOrDefaultAsync();
+
+            return Ok(uporabnikVracanje);
         }
 
         [Authorize]
@@ -105,29 +87,20 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpPut("uredi")]
         public async Task<IActionResult> UrediProfil(UrediProfilDTO dto)
         {
-            var uporabnik = await db.Uporabniki.FindAsync(TrenutniUporabnikId);
-            if (uporabnik == null)
-                return NotFound();
-            bool zasedeno = await db.Uporabniki.AnyAsync(u => u.UporabniskoIme == dto.UporabniskoIme && u.Id != uporabnik.Id);
-            if (zasedeno)
-                return Conflict("Uporabniško ime je že zasedeno");
+            var (uspeh, napaka) = await profil.UrediProfil(dto, TrenutniUporabnikId);
 
-            uporabnik.UporabniskoIme = dto.UporabniskoIme;
-
-            await db.SaveChangesAsync();
+            if (!uspeh)
+                return Conflict(napaka);
             return NoContent();
-            
         }
 
         [Authorize]
         [HttpDelete("izbrisi")]
         public async Task<IActionResult> IzbrisiProfil()
         {
-            var uporabnik = await db.Uporabniki.FindAsync(TrenutniUporabnikId);
-            if (uporabnik == null)
+            var (uspeh, napaka) = await profil.IzbrisiProfil(TrenutniUporabnikId);
+            if (!uspeh)
                 return NotFound();
-            db.Remove(uporabnik);
-            await db.SaveChangesAsync();
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return NoContent();
         }
@@ -136,18 +109,9 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpPut("geslo/spremeni")]
         public async Task<IActionResult> SpremembaGesla(SpremembaGeslaDTO dto)
         {
-            var uporabnik = await db.Uporabniki.FindAsync(TrenutniUporabnikId);
-            if(uporabnik == null)
-                return NotFound();
-            var hasher = new PasswordHasher<Uporabnik>();
-            var rezultat = hasher.VerifyHashedPassword(uporabnik, uporabnik.GesloHash, dto.StaroGeslo);
-
-            if(rezultat == PasswordVerificationResult.Failed)
-            {
-                return (Unauthorized("Napačno geslo!"));
-            }
-            uporabnik.GesloHash = hasher.HashPassword(uporabnik, dto.NovoGeslo);
-            await db.SaveChangesAsync();
+            var (uspeh, napaka) = await profil.SpremembaGesla(dto, TrenutniUporabnikId);
+            if (!uspeh)
+                return Unauthorized(napaka);
             return Ok();
         }
 
@@ -159,6 +123,8 @@ namespace Nepremicnine_RGIS.Controllers
                 {
                     u.Id,
                     u.UporabniskoIme,
+                    PovprecnaOcena = db.OceneNajemodajalcev.Where(o => o.OcenjeniUporabnikId == u.Id).Average(o => (double?)o.Zvezdice),
+                    SteviloOcen = db.OceneNajemodajalcev.Where(o => o.OcenjeniUporabnikId == u.Id).Count(),
                     u.DatumUstvarjanja,
                     Oglasi = u.Oglasi.Select(o => new { o.Id, o.Naslov })
                 }).FirstOrDefaultAsync();
@@ -171,33 +137,12 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpPost("oceni/{username}")]
         public async Task<IActionResult> OcenjevanjeUporabnika(string username, OceniNajemodajalcaDTO dto)
         {
-            var prijavljenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.Id == TrenutniUporabnikId);
+            var (uspeh, napaka, status) = await profil.OcenjevanjeUporabnika(username, dto, TrenutniUporabnikId);
 
-            var ocenjenProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
-
-            if (prijavljenProfil.Id == TrenutniUporabnikId)
-                return BadRequest("Ne morete oceniti samega sebe");
-
-            if (ocenjenProfil == null)
-                return NotFound("Uporabnik ne obstaja");
-
-            var ocena = await db.OceneNajemodajalcev.FirstOrDefaultAsync(o => o.AvtorId == TrenutniUporabnikId && o.OcenjeniUporabnikId == prijavljenProfil.Id);
-
-            if(ocena == null)
-            {
-                db.OceneNajemodajalcev.Add(new OcenaNajemodajalca
-                {
-                    AvtorId = TrenutniUporabnikId,
-                    OcenjeniUporabnikId = ocenjenProfil.Id,
-                    Zvezdice = dto.Zvezdice
-                });
-            }
-            else
-            {
-                ocena.Zvezdice = dto.Zvezdice;
-            }
-
-            await db.SaveChangesAsync();
+            if (!uspeh && status == FunkcijeProfil.Rezultat.NeObstaja)
+                return NotFound(napaka);
+            else if (!uspeh && status == FunkcijeProfil.Rezultat.SamSebe)
+                return BadRequest(napaka);
             return NoContent();
         }
 
@@ -205,14 +150,24 @@ namespace Nepremicnine_RGIS.Controllers
         [HttpPut("prepoved/{id}")]
         public async Task<IActionResult> PrepovedObjavljanja(int id)
         {
-            var iskanProfil = await db.Uporabniki.FirstOrDefaultAsync(u => u.Id == id);
-            if (iskanProfil == null)
-                return NotFound("Uporabnik s tem id ne obstaja");
-            iskanProfil.LahkoObjavlja = false;
-            await db.SaveChangesAsync();
+            var (uspeh, napaka) = await profil.PrepovedObjavljanja(id);
+            if (!uspeh)
+                return NotFound(napaka);
             return NoContent();
         }
 
-
+        [Authorize]
+        [HttpPost("blokiraj/{username}")]
+        public async Task<IActionResult> BlokirajUporabnika(string username)
+        {
+            var (uspeh, napaka, status) = await profil.BlokirajUporabnika(username, TrenutniUporabnikId);
+            if (!uspeh && status == FunkcijeProfil.Rezultat.NeObstaja)
+                return NotFound(napaka);
+            else if (!uspeh && status == FunkcijeProfil.Rezultat.SamSebe)
+                return BadRequest(napaka);
+            else if (!uspeh && status == FunkcijeProfil.Rezultat.ZeBlokiran)
+                return Conflict(napaka);
+            return NoContent();
+        }
     }
 }
