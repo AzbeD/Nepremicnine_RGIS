@@ -186,6 +186,46 @@ namespace Nepremicnine_RGIS.Controllers
             return await PoisciOglase(kriteriji); // poisce oglas
         }
 
+
+        // Urejanje shranjenega iskanja!
+        [HttpPut("shranjevanje/{id:int}")]
+        public async Task<ActionResult<ShranjenoIskanjeDTO>> UrediShranjenoIskanje(int id, [FromBody] IskanjeDTO kriterij)
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null)
+                return Unauthorized("Mors se prijavit");
+
+            var shranjenoIskanje = await _db.ShranjenaIskanja
+                .FirstOrDefaultAsync(shranjen => shranjen.Id == id && shranjen.UporabnikId == uporabnikId);
+
+            if(shranjenoIskanje == null)
+                return NotFound("Nic ni shranjeno");
+
+            // Tuki posodobimo oz. pac zamenjamo vrednosti 
+            //shranjenoIskanje.Lokacija = kriterij.Lokacija?.Trim();
+            shranjenoIskanje.MinCena = kriterij.MinCena;
+            shranjenoIskanje.MaxCena = kriterij.MaxCena;
+            shranjenoIskanje.MinKvadratura = kriterij.MinKvadratura;
+            shranjenoIskanje.MaxKvadratura = kriterij.MaxKvadratura;
+            shranjenoIskanje.SteviloSob = kriterij.SteviloSob;
+            shranjenoIskanje.Tip = kriterij.Tip;
+
+            await _db.SaveChangesAsync();
+            return Ok(new ShranjenoIskanjeDTO // shranmo v bazo
+            {
+                Id = shranjenoIskanje.Id,
+                //Lokacija = shranjenoIskanje.Lokacija,
+                MinCena = shranjenoIskanje.MinCena,
+                MaxCena = shranjenoIskanje.MaxCena,
+                MinKvadratura = shranjenoIskanje.MinKvadratura,
+                MaxKvadratura = shranjenoIskanje.MaxKvadratura,
+                SteviloSob = shranjenoIskanje.SteviloSob,
+                Tip = shranjenoIskanje.Tip,
+                DatumShranjevanja = shranjenoIskanje.DatumShranjevanja
+            });
+        }
+
+
         private ShranjenoIskanjeDTO VShranjenoDTO(ShranjenoIskanje s)
         {
             return new ShranjenoIskanjeDTO
