@@ -503,7 +503,10 @@ namespace Nepremicnine_RGIS.Tests
 
             // tuki dobim zgodobino za 1 
             var odgovor = await kontroler.ZgodovinaIskanj();
-            var seznam = odgovor.Value;
+            var rezultat = odgovor.Result as OkObjectResult;
+            Assert.IsNotNull(rezultat);
+            var seznam = rezultat.Value as List<ZgodovinaIskanjaDTO>; // tuki dobim seznam zgodovine
+
             Assert.IsNotNull(seznam);
             Assert.AreEqual(2, seznam.Count);
             Assert.AreEqual("Ljubljana", seznam[0].Lokacija);
