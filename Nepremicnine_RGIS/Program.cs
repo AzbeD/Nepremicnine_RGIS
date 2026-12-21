@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Nepremicnine_RGIS.Profil;
@@ -36,6 +37,19 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     scope.ServiceProvider.GetRequiredService<BazaContext>().Database.Migrate();
+
+    var db = scope.ServiceProvider.GetRequiredService<BazaContext>();
+
+    const string adminIme = "admin";
+    const string adminGeslo = "GesloZaAdmina123";
+
+    if (!db.Uporabniki.Any(u => u.UporabniskoIme == adminIme))
+    {
+        var admin = new Uporabnik { UporabniskoIme = adminIme, Vloga = VlogaUporabnika.Administrator };
+        admin.GesloHash = new PasswordHasher<Uporabnik>().HashPassword(admin, adminGeslo);
+        db.Uporabniki.Add(admin);
+        db.SaveChanges();
+    }
 }
 
 if (app.Environment.IsDevelopment())
