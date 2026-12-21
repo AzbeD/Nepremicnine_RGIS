@@ -1,4 +1,4 @@
-public class ZgodovinaIskanjaDTO
+public class ZgodovinaIskanjaDTO // objekt ko vrnemo prek api
 {
     public int Id { get; set; }
     public string? Lokacija { get; set; }

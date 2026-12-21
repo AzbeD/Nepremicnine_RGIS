@@ -1,4 +1,4 @@
-public class ZgodovinaIskanja
+public class ZgodovinaIskanja // model za pb 
 {
     public int Id { get; set; }
     public int UporabnikId { get; set; }
