@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore; // za bazo
 namespace Nepremicnine_RGIS.Controllers
 {
     [ApiController]
-    [Route("api/iskanje")] // url
+    [Route("api/iskanje")] // url iskanje oglasov
     public class IskanjeController : PrijavljenController 
     {
         public IskanjeController(BazaContext db) : base(db) {} // konstruktor za dotop do baze
@@ -114,6 +114,7 @@ namespace Nepremicnine_RGIS.Controllers
             return StatusCode(201, VShranjenoDTO(iskanje)); // ce je ok vrne 201
         }
 
+        // PRIKAZ SHRANJENIH ISKAJNJ
         [HttpGet("shranjevanje")]
         public async Task<ActionResult<List<ShranjenoIskanjeDTO>>> ShranjenaIskanja()
         {
