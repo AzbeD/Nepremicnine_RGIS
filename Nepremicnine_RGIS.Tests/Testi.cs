@@ -436,7 +436,6 @@ namespace Nepremicnine_RGIS.Tests
         {
             var db = NovaBaza();
             var uporabnik = DodajUporabnika(db, "janez");
-
             var kriterij = new IskanjeDTO
             {
                 Lokacija = "Maribor",
@@ -459,6 +458,62 @@ namespace Nepremicnine_RGIS.Tests
             Assert.AreEqual(3, zgodovina.SteviloSob);
             Assert.AreEqual(TipNepremicnine.Stanovanje, zgodovina.Tip);
         }
+
+        // Test za prikaz zgodovine iskanj!!
+        [TestMethod] 
+        public async Task TestPridobivanjeZgodovineIskanj()
+        {
+            using var db = NovaBaza();
+            var uporabnik1 = DodajUporabnika(db, "prvi");
+            var uporabnik2 = DodajUporabnika(db, "drugi");
+
+            // Tuki nafilamo notr podatke za iskanje
+            db.ZgodovinaIskanj.Add(new ZgodovinaIskanja
+            {
+                UporabnikId = uporabnik1.Id,
+                Lokacija = "Maribor",
+                MinCena = 100000,
+                MaxCena = 200000,
+                MinKvadratura = 50,
+                MaxKvadratura = 100,
+                SteviloSob = 3,
+                Tip = TipNepremicnine.Stanovanje,
+                DatumIskanja = DateTime.UtcNow.AddDays(-2)
+            });
+            db.ZgodovinaIskanj.Add(new ZgodovinaIskanja
+            {
+                UporabnikId = uporabnik1.Id,
+                Lokacija = "Ljubljana",
+                MinCena = 150000,
+                MaxCena = 300000,
+                SteviloSob = 4,
+                Tip = TipNepremicnine.Stanovanje,
+                DatumIskanja = DateTime.UtcNow.AddDays(-1)
+            });
+            db.ZgodovinaIskanj.Add(new ZgodovinaIskanja
+            {
+                UporabnikId = uporabnik2.Id,
+                Lokacija = "Celje",
+                MinCena = 80000,
+                DatumIskanja = DateTime.UtcNow
+            });
+
+            await db.SaveChangesAsync();
+            var kontroler = IskanjeKontroler(db, uporabnik1.Id);
+
+            // tuki dobim zgodobino za 1 
+            var odgovor = await kontroler.ZgodovinaIskanj();
+            var seznam = odgovor.Value;
+            Assert.IsNotNull(seznam);
+            Assert.AreEqual(2, seznam.Count);
+            Assert.AreEqual("Ljubljana", seznam[0].Lokacija);
+            Assert.AreEqual("Maribor", seznam[1].Lokacija);
+            Assert.AreEqual(150000, seznam[0].MinCena);
+            Assert.AreEqual(300000, seznam[0].MaxCena);
+            Assert.AreEqual(4, seznam[0].SteviloSob);
+            Assert.AreEqual(TipNepremicnine.Stanovanje, seznam[0].Tip);
+        }
+
 
 
         [TestMethod] // Shranjevanje iskanja
