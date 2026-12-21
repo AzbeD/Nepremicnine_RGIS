@@ -85,8 +85,32 @@ namespace Nepremicnine_RGIS.Controllers
             return rezultati; // vrnemo rezultat (seznam ustreznih oglasov)
         }
 
+        // Za prikaz zgodovine!!! Tuki sm mal spremenu glede na kartico ker sem raj nardiu shranjevanje iskanj pa bi pol blo dobesedn skor istzo. Pa un je blo prej narjen ampak mejka sense da je v kodi prej
+        [HttpGet("zgodovina")]
+        public async Task<ActionResult<List<ZgodovinaIskanjaDTO>>> ZgodovinaIskanj()
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null)
+                return Unauthorized("rabis se prjavt");
 
-
+            var zgodovina = await _db.ZgodovinaIskanj
+                .Where(zgo => zgo.UporabnikId == uporabnikId)
+                .OrderByDescending(zgo => zgo.DatumIskanja) // tuki razvrstim po datumi pac od najstarejsa do najnovejsga
+                .Select(zgo => new ZgodovinaIskanjaDTO
+                {
+                    Id = zgo.Id,
+                    Lokacija = zgo.Lokacija,
+                    MinCena = zgo.MinCena,
+                    MaxCena = zgo.MaxCena,
+                    MinKvadratura = zgo.MinKvadratura,
+                    MaxKvadratura = zgo.MaxKvadratura,
+                    SteviloSob = zgo.SteviloSob,
+                    Tip = zgo.Tip,
+                    DatumIskanja = zgo.DatumIskanja
+                })
+                .ToListAsync();
+            return Ok(zgodovina); // seznam zgodovine
+        }
 
         // SHRANJENAVNJE ISKANJA
         [HttpPost("shranjevanje")] // post api/iskanje/shranjevanje
