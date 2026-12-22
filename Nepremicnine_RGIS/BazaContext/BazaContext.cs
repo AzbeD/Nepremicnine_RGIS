@@ -8,6 +8,7 @@ public class BazaContext : DbContext
     public DbSet<Uporabnik> Uporabniki { get; set; }
     public DbSet<Oglas> Oglasi { get; set; }
     public DbSet<Povprasevanje> Povprasevanja { get; set; }
+    public DbSet<Sporocilo> Sporocila { get; set; }
     public DbSet<Priljubljen> Priljubljeni { get; set; }
     public DbSet<ShranjenoIskanje> ShranjenaIskanja { get; set; }
     public DbSet<ZgodovinaIskanja> ZgodovinaIskanj { get; set; }
