@@ -649,6 +649,65 @@ namespace Nepremicnine_RGIS.Tests
             Assert.AreEqual(TipNepremicnine.Stanovanje, rezultati[0].Tip);
         }
 
+        // za urejanje shranjenih iskanj. Tetstiramo ce se ok spremenijo podatki npr. cena pa ce je vse ok v pb
+        [TestMethod]
+        public async Task TestUrediShranjenoIskanje()
+        {
+            using var db = NovaBaza();
+            var uporabnik = DodajUporabnika(db, "brin_test");
+            var shranjeno = new ShranjenoIskanje
+            {
+                UporabnikId = uporabnik.Id,
+                Iskalniniz = "Maribor",
+                MinCena = 100000,
+                MaxCena = 200000,
+                MinKvadratura = 50,
+                MaxKvadratura = 100,
+                SteviloSob = 3,
+                Tip = TipNepremicnine.Stanovanje,
+                ObvestilaVklopljena = true
+            };
+            db.ShranjenaIskanja.Add(shranjeno);
+            await db.SaveChangesAsync();
+
+            var id = shranjeno.Id;
+            var datumShranjevanja = shranjeno.DatumShranjevanja;
+            var kontroler = IskanjeKontroler(db, uporabnik.Id);
+            var kriterij = new IskanjeDTO
+            {
+                Lokacija = "Ljubljana",
+                MinCena = 150000,
+                MaxCena = 300000,
+                MinKvadratura = 60,
+                MaxKvadratura = 120,
+                SteviloSob = 4,
+                Tip = TipNepremicnine.Stanovanje
+            };
+
+            var odgovor = await kontroler.UrediShranjenoIskanje(id, kriterij);
+            var rezultat = odgovor.Result as OkObjectResult;
+            Assert.IsNotNull(rezultat);
+
+            var dto = rezultat.Value as ShranjenoIskanjeDTO;
+            Assert.IsNotNull(dto);
+            Assert.AreEqual(id, dto.Id);
+            Assert.AreEqual("Ljubljana", dto.Lokacija);
+            Assert.AreEqual(150000, dto.MinCena);
+            Assert.AreEqual(300000, dto.MaxCena);
+            Assert.AreEqual(60, dto.MinKvadratura);
+            Assert.AreEqual(120, dto.MaxKvadratura);
+            Assert.AreEqual(4, dto.SteviloSob);
+            Assert.AreEqual(TipNepremicnine.Stanovanje, dto.Tip);
+            Assert.AreEqual(datumShranjevanja, dto.DatumShranjevanja);
+
+            var posodobljeno = await db.ShranjenaIskanja.FindAsync(id);
+            Assert.IsNotNull(posodobljeno);
+            Assert.AreEqual("Ljubljana", posodobljeno.Iskalniniz);
+            Assert.AreEqual(150000, posodobljeno.MinCena);
+            Assert.AreEqual(300000, posodobljeno.MaxCena);
+            Assert.IsTrue(posodobljeno.ObvestilaVklopljena);
+        }
+
         [TestMethod] // za brisanje shranjenega iskanja
         public async Task TestIzbrisiShranjenoIskanje()
         {
