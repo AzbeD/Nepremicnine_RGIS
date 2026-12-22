@@ -32,8 +32,21 @@ namespace Nepremicnine_RGIS.Controllers
             if(kriterij.Tip != null) 
                 poizvedba = poizvedba.Where(o => o.Tip == kriterij.Tip);
 
+            // za razvrscanje
+            if(kriterij.RazvrstiPo?.ToLower() == "cena")
+            {
+                poizvedba = kriterij.Smer?.ToLower() == "asc" ? poizvedba.OrderBy(o => o.Cena) : poizvedba.OrderByDescending(o => o.Cena);
+            }
+            else if(kriterij.RazvrstiPo?.ToLower() == "datum")
+            {
+                poizvedba = kriterij.Smer?.ToLower() == "asc" ? poizvedba.OrderBy(o => o.DatumObjave) : poizvedba.OrderByDescending(o => o.DatumObjave);
+            }
+            else
+            {
+                // to je za ce nic ne damo - najnovejs najprej
+                poizvedba = poizvedba.OrderByDescending(o => o.DatumObjave);
+            }
             return await poizvedba
-                .OrderByDescending(o => o.DatumObjave) // razvrstimo po datumi objave
                 .Select(o => new OglasDTO
                 {
                     Id = o.Id,
