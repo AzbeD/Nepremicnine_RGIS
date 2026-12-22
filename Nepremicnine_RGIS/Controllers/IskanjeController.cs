@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore; // za bazo
 namespace Nepremicnine_RGIS.Controllers
 {
     [ApiController]
-    [Route("api/iskanje")] // url
+    [Route("api/iskanje")] // url iskanje oglasov
     public class IskanjeController : PrijavljenController 
     {
         public IskanjeController(BazaContext db) : base(db) {} // konstruktor za dotop do baze
@@ -85,8 +85,32 @@ namespace Nepremicnine_RGIS.Controllers
             return rezultati; // vrnemo rezultat (seznam ustreznih oglasov)
         }
 
+        // Za prikaz zgodovine!!! Tuki sm mal spremenu glede na kartico ker sem raj nardiu shranjevanje iskanj pa bi pol blo dobesedn skor istzo. Pa un je blo prej narjen ampak mejka sense da je v kodi prej
+        [HttpGet("zgodovina")]
+        public async Task<ActionResult<List<ZgodovinaIskanjaDTO>>> ZgodovinaIskanj()
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null)
+                return Unauthorized("rabis se prjavt");
 
-
+            var zgodovina = await _db.ZgodovinaIskanj
+                .Where(zgo => zgo.UporabnikId == uporabnikId)
+                .OrderByDescending(zgo => zgo.DatumIskanja) // tuki razvrstim po datumi pac od najstarejsa do najnovejsga
+                .Select(zgo => new ZgodovinaIskanjaDTO
+                {
+                    Id = zgo.Id,
+                    Lokacija = zgo.Lokacija,
+                    MinCena = zgo.MinCena,
+                    MaxCena = zgo.MaxCena,
+                    MinKvadratura = zgo.MinKvadratura,
+                    MaxKvadratura = zgo.MaxKvadratura,
+                    SteviloSob = zgo.SteviloSob,
+                    Tip = zgo.Tip,
+                    DatumIskanja = zgo.DatumIskanja
+                })
+                .ToListAsync();
+            return Ok(zgodovina); // seznam zgodovine
+        }
 
         // SHRANJENAVNJE ISKANJA
         [HttpPost("shranjevanje")] // post api/iskanje/shranjevanje
@@ -114,6 +138,7 @@ namespace Nepremicnine_RGIS.Controllers
             return StatusCode(201, VShranjenoDTO(iskanje)); // ce je ok vrne 201
         }
 
+        // PRIKAZ SHRANJENIH ISKAJNJ
         [HttpGet("shranjevanje")]
         public async Task<ActionResult<List<ShranjenoIskanjeDTO>>> ShranjenaIskanja()
         {
@@ -160,6 +185,46 @@ namespace Nepremicnine_RGIS.Controllers
             };
             return await PoisciOglase(kriteriji); // poisce oglas
         }
+
+
+        // Urejanje shranjenega iskanja!
+        [HttpPut("shranjevanje/{id:int}")]
+        public async Task<ActionResult<ShranjenoIskanjeDTO>> UrediShranjenoIskanje(int id, [FromBody] IskanjeDTO kriterij)
+        {
+            var uporabnikId = TrenutniUporabnikId();
+            if(uporabnikId == null)
+                return Unauthorized("Mors se prijavit");
+
+            var shranjenoIskanje = await _db.ShranjenaIskanja
+                .FirstOrDefaultAsync(shranjen => shranjen.Id == id && shranjen.UporabnikId == uporabnikId);
+
+            if(shranjenoIskanje == null)
+                return NotFound("Nic ni shranjeno");
+
+            // Tuki posodobimo oz. pac zamenjamo vrednosti 
+            shranjenoIskanje.Iskalniniz = kriterij.Lokacija?.Trim();
+            shranjenoIskanje.MinCena = kriterij.MinCena;
+            shranjenoIskanje.MaxCena = kriterij.MaxCena;
+            shranjenoIskanje.MinKvadratura = kriterij.MinKvadratura;
+            shranjenoIskanje.MaxKvadratura = kriterij.MaxKvadratura;
+            shranjenoIskanje.SteviloSob = kriterij.SteviloSob;
+            shranjenoIskanje.Tip = kriterij.Tip;
+
+            await _db.SaveChangesAsync();
+            return Ok(new ShranjenoIskanjeDTO // shranmo v bazo
+            {
+                Id = shranjenoIskanje.Id,
+                Lokacija = shranjenoIskanje.Iskalniniz,
+                MinCena = shranjenoIskanje.MinCena,
+                MaxCena = shranjenoIskanje.MaxCena,
+                MinKvadratura = shranjenoIskanje.MinKvadratura,
+                MaxKvadratura = shranjenoIskanje.MaxKvadratura,
+                SteviloSob = shranjenoIskanje.SteviloSob,
+                Tip = shranjenoIskanje.Tip,
+                DatumShranjevanja = shranjenoIskanje.DatumShranjevanja
+            });
+        }
+
 
         private ShranjenoIskanjeDTO VShranjenoDTO(ShranjenoIskanje s)
         {
