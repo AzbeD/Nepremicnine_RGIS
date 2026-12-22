@@ -202,7 +202,7 @@ namespace Nepremicnine_RGIS.Controllers
                 return NotFound("Nic ni shranjeno");
 
             // Tuki posodobimo oz. pac zamenjamo vrednosti 
-            //shranjenoIskanje.Lokacija = kriterij.Lokacija?.Trim();
+            shranjenoIskanje.Iskalniniz = kriterij.Lokacija?.Trim();
             shranjenoIskanje.MinCena = kriterij.MinCena;
             shranjenoIskanje.MaxCena = kriterij.MaxCena;
             shranjenoIskanje.MinKvadratura = kriterij.MinKvadratura;
@@ -214,7 +214,7 @@ namespace Nepremicnine_RGIS.Controllers
             return Ok(new ShranjenoIskanjeDTO // shranmo v bazo
             {
                 Id = shranjenoIskanje.Id,
-                //Lokacija = shranjenoIskanje.Lokacija,
+                Lokacija = shranjenoIskanje.Iskalniniz,
                 MinCena = shranjenoIskanje.MinCena,
                 MaxCena = shranjenoIskanje.MaxCena,
                 MinKvadratura = shranjenoIskanje.MinKvadratura,
