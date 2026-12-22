@@ -10,7 +10,7 @@ namespace Nepremicnine_RGIS.Profil
 {
     public class FunkcijeProfil
     {
-        public enum Rezultat { Uspeh, NeObstaja, SamSebe, ZeBlokiran }
+        public enum Rezultat { Uspeh, NeObstaja, SamSebe, ZeBlokiran, SeNiBlokiran }
         private readonly BazaContext db;
         public FunkcijeProfil(BazaContext db)
         {
@@ -167,6 +167,23 @@ namespace Nepremicnine_RGIS.Profil
                 BlokerId = trenutniUporabnikId,
                 BlokiranId = blokiran.Id
             });
+            await db.SaveChangesAsync();
+            return (true, null, Rezultat.Uspeh);
+        }
+        public async Task<(bool, string?, Rezultat)> OdblokirajUporabnika(string username, int trenutniUporabnikId)
+        {
+            var blokiran = await db.Uporabniki.FirstOrDefaultAsync(u => u.UporabniskoIme == username);
+            if (blokiran == null)
+                return (false, "Uporabnik s tem uporabniškim imenom ne obstaja", Rezultat.NeObstaja);
+            if (blokiran.Id == trenutniUporabnikId)
+                return (false, "Ne morete blokirati samega sebe", Rezultat.SamSebe);
+
+            var blokada = await db.BlokiraniUporabniki.FirstOrDefaultAsync(b =>
+            b.BlokerId == trenutniUporabnikId && b.BlokiranId == blokiran.Id);
+            if (blokada == null)
+                return (false, "Uporabnik še ni blokiran", Rezultat.SeNiBlokiran);
+
+            db.BlokiraniUporabniki.Remove(blokada);
             await db.SaveChangesAsync();
             return (true, null, Rezultat.Uspeh);
         }

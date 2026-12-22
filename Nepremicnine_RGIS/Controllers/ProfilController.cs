@@ -169,5 +169,20 @@ namespace Nepremicnine_RGIS.Controllers
                 return Conflict(napaka);
             return NoContent();
         }
+
+        [Authorize]
+        [HttpPost("odblokiraj/{username}")]
+        public async Task<IActionResult> OdblokirajUporabnika(string username)
+        {
+            var (uspeh, napaka, status) = await profil.OdblokirajUporabnika(username, TrenutniUporabnikId);
+            if (!uspeh && status == FunkcijeProfil.Rezultat.NeObstaja)
+                return NotFound(napaka);
+            else if (!uspeh && status == FunkcijeProfil.Rezultat.SamSebe)
+                return BadRequest(napaka);
+            else if (!uspeh && status == FunkcijeProfil.Rezultat.SeNiBlokiran)
+                return Conflict(napaka);
+            return NoContent();
+        }
+
     }
 }
