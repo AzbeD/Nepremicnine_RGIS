@@ -328,12 +328,1425 @@
         }
       },
       "response": []
+    },
+    {
+      "name": "Komunikacija",
+      "description": "Pogovor med iskalcem in najemodajalcem. Zahtevki se izvajajo po vrsti, med uporabnikoma se preklaplja s prijavo (piskotek).",
+      "item": [
+        {
+          "name": "Priprava",
+          "item": [
+            {
+              "name": "Registracija najemodajalca",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// unikatna imena, da zbirka deluje tudi ob vec zagonih na isti bazi",
+                      "pm.collectionVariables.set(\"najemodajalec\", \"najemodajalec_\" + Date.now());",
+                      "pm.collectionVariables.set(\"iskalec\", \"iskalec_\" + Date.now());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/registracija",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "registracija"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{najemodajalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Registracija iskalca",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/registracija",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "registracija"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{iskalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prijava najemodajalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/prijava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "prijava"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{najemodajalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Najemodajalec objavi oglas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "var json = pm.response.json();",
+                      "pm.collectionVariables.set(\"oglasId\", json.id);",
+                      "pm.collectionVariables.set(\"najemodajalecId\", json.prodajalecId);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/oglasi",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "oglasi"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"naslov\": \"Soba v studentskem naselju\",\n    \"opis\": \"Svetla soba, skupna kuhinja.\",\n    \"cena\": 250,\n    \"lokacija\": \"Maribor\",\n    \"kvadratura\": 14,\n    \"steviloSob\": 1,\n    \"tip\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prijava iskalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/prijava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "prijava"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{iskalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Pogovor",
+          "item": [
+            {
+              "name": "Poslji povprasevanje - OK",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test(\"Pogovor se zacne s prvim sporocilom\", function () {",
+                      "    var json = pm.response.json();",
+                      "    pm.expect(json.oglasId).to.eql(Number(pm.collectionVariables.get(\"oglasId\")));",
+                      "    pm.expect(json.najemodajalecId).to.eql(Number(pm.collectionVariables.get(\"najemodajalecId\")));",
+                      "    pm.expect(json.jeZaprto).to.be.false;",
+                      "    pm.expect(json.sporocila).to.have.lengthOf(1);",
+                      "    pm.expect(json.sporocila[0].vsebina).to.eql(\"Pozdravljeni, ali je soba se prosta za ogled?\");",
+                      "    pm.collectionVariables.set(\"povprasevanjeId\", json.id);",
+                      "    pm.collectionVariables.set(\"iskalecId\", json.kupecId);",
+                      "});",
+                      "",
+                      "pm.test(\"Sporocilo ima veljaven cas\", function () {",
+                      "    var cas = pm.response.json().sporocila[0].cas;",
+                      "    pm.expect(cas).to.be.a(\"string\");",
+                      "    pm.expect(isNaN(Date.parse(cas))).to.be.false;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oglasId\": {{oglasId}},\n    \"sporocilo\": \"Pozdravljeni, ali je soba se prosta za ogled?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji povprasevanje - ze odprto za isti oglas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 409\", function () {",
+                      "    pm.response.to.have.status(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oglasId\": {{oglasId}},\n    \"sporocilo\": \"Se eno vprasanje za isto sobo.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji povprasevanje - prekratko sporocilo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});",
+                      "",
+                      "pm.test(\"Odgovor vsebuje napake validacije\", function () {",
+                      "    pm.expect(pm.response.json()).to.have.property(\"errors\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oglasId\": {{oglasId}},\n    \"sporocilo\": \"Hi\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji povprasevanje - oglas ne obstaja",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oglasId\": 999999,\n    \"sporocilo\": \"Pozdravljeni, zanima me soba.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslana povprasevanja - iskalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Iskalec vidi svoj pogovor, svoje sporocilo ni neprebrano\", function () {",
+                      "    var json = pm.response.json();",
+                      "    var pogovor = json.find(function (p) { return p.id === Number(pm.collectionVariables.get(\"povprasevanjeId\")); });",
+                      "    pm.expect(pogovor).to.not.be.undefined;",
+                      "    pm.expect(pogovor.steviloNeprebranih).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/poslana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "poslana"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prijava najemodajalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/prijava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "prijava"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{najemodajalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji povprasevanje - na svoj oglas",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oglasId\": {{oglasId}},\n    \"sporocilo\": \"Pozdravljeni, zanima me soba.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Neprebrana - najemodajalec ima novo sporocilo",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Stevilo neprebranih je 1\", function () {",
+                      "    pm.expect(pm.response.json().stevilo).to.eql(1);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/neprebrana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "neprebrana"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prejeta povprasevanja - najemodajalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Pogovor je med prejetimi in ima 1 neprebrano\", function () {",
+                      "    var json = pm.response.json();",
+                      "    var pogovor = json.find(function (p) { return p.id === Number(pm.collectionVariables.get(\"povprasevanjeId\")); });",
+                      "    pm.expect(pogovor).to.not.be.undefined;",
+                      "    pm.expect(pogovor.steviloNeprebranih).to.eql(1);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/prejeta",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "prejeta"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Podrobnosti - najemodajalec odpre pogovor",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Sporocilo iskalca je zdaj prebrano\", function () {",
+                      "    var json = pm.response.json();",
+                      "    pm.expect(json.sporocila[0].jePrebrano).to.be.true;",
+                      "    pm.expect(json.steviloNeprebranih).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Neprebrana - po branju",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Stevilo neprebranih je 0\", function () {",
+                      "    pm.expect(pm.response.json().stevilo).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/neprebrana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "neprebrana"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji sporocilo - najemodajalec odgovori",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test(\"Posiljatelj je najemodajalec\", function () {",
+                      "    var json = pm.response.json();",
+                      "    pm.expect(json.posiljateljId).to.eql(Number(pm.collectionVariables.get(\"najemodajalecId\")));",
+                      "    pm.expect(json.jePrebrano).to.be.false;",
+                      "});",
+                      "",
+                      "pm.test(\"Sporocilo ima veljaven cas\", function () {",
+                      "    var cas = pm.response.json().cas;",
+                      "    pm.expect(cas).to.be.a(\"string\");",
+                      "    pm.expect(isNaN(Date.parse(cas))).to.be.false;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}/sporocila",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}",
+                    "sporocila"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vsebina\": \"Pozdravljeni, soba je prosta. Ogled je mozen v petek ob 16h.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji sporocilo - prazno",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}/sporocila",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}",
+                    "sporocila"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vsebina\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prijava iskalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/prijava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "prijava"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{iskalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Podrobnosti - iskalec vidi odgovor",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Pogovor ima 2 sporocili po vrsti\", function () {",
+                      "    var json = pm.response.json();",
+                      "    pm.expect(json.sporocila).to.have.lengthOf(2);",
+                      "    pm.expect(json.sporocila[1].vsebina).to.include(\"soba je prosta\");",
+                      "    // drugo sporocilo ni starejse od prvega",
+                      "    pm.expect(Date.parse(json.sporocila[1].cas)).to.be.at.least(Date.parse(json.sporocila[0].cas));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji sporocilo - iskalec odgovori",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.test(\"Posiljatelj je iskalec\", function () {",
+                      "    pm.expect(pm.response.json().posiljateljId).to.eql(Number(pm.collectionVariables.get(\"iskalecId\")));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}/sporocila",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}",
+                    "sporocila"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vsebina\": \"Super, pridem v petek.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Zapri povprasevanje",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"Pogovor je zaprt\", function () {",
+                      "    var json = pm.response.json();",
+                      "    pm.expect(json.jeZaprto).to.be.true;",
+                      "    pm.expect(json.sporocila).to.have.lengthOf(3);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}/zapri",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}",
+                    "zapri"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji sporocilo - v zaprt pogovor",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", function () {",
+                      "    pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{povprasevanjeId}}/sporocila",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{povprasevanjeId}}",
+                    "sporocila"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"vsebina\": \"Se eno vprasanje?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslji povprasevanje - novo po zaprtju",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "});",
+                      "",
+                      "pm.collectionVariables.set(\"novoPovprasevanjeId\", pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"oglasId\": {{oglasId}},\n    \"sporocilo\": \"Pozdravljeni, se enkrat glede sobe.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prijava najemodajalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/prijava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "prijava"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{najemodajalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Izbrisi povprasevanje - najemodajalec ni posiljatelj",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 403\", function () {",
+                      "    pm.response.to.have.status(403);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{novoPovprasevanjeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{novoPovprasevanjeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Prijava iskalec",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/prijava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "prijava"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"uporabniskoIme\": \"{{iskalec}}\",\n    \"geslo\": \"{{geslo}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Izbrisi povprasevanje - OK",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 204\", function () {",
+                      "    pm.response.to.have.status(204);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{novoPovprasevanjeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{novoPovprasevanjeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Podrobnosti - po brisanju",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", function () {",
+                      "    pm.response.to.have.status(404);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/{{novoPovprasevanjeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "{{novoPovprasevanjeId}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Odjava iskalca",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/profil/odjava",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "profil",
+                    "odjava"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Poslana povprasevanja - brez prijave",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 401\", function () {",
+                      "    pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/povprasevanja/poslana",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "povprasevanja",
+                    "poslana"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
     {
       "key": "ime",
       "value": ""
+    },
+    {
+      "key": "baseUrl",
+      "value": "https://nepremicnine-rgis-e3ehcwhahxapbshz.spaincentral-01.azurewebsites.net",
+      "type": "string"
+    },
+    {
+      "key": "geslo",
+      "value": "Geslo1234",
+      "type": "string"
+    },
+    {
+      "key": "najemodajalec",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "iskalec",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "najemodajalecId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "iskalecId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "oglasId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "povprasevanjeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "novoPovprasevanjeId",
+      "value": "",
+      "type": "string"
     }
   ]
 }
