@@ -9,6 +9,8 @@ public class IskanjeDTO
     [Range(0, 9999999999)] public double? MaxKvadratura { get; set; }
     [Range(0, 9999999999)] public int? SteviloSob { get; set; }
     [EnumDataType(typeof(TipNepremicnine))] public TipNepremicnine? Tip { get; set; }
+    public string? RazvrstiPo { get; set; }
+    public string? Smer { get; set; }
 }
 
 public class ShranjenoIskanjeDTO
@@ -22,6 +24,4 @@ public class ShranjenoIskanjeDTO
     public int? SteviloSob { get; set; }
     public TipNepremicnine? Tip { get; set; }
     public DateTime DatumShranjevanja { get; set; }
-    public string? RazvrstiPo { get; set; }
-    public string? Smer { get; set; }
 }
