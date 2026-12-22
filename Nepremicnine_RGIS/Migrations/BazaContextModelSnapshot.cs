@@ -148,18 +148,14 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Property<DateTime>("DatumOddaje")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("JeZaprto")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("KupecId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Odgovor")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("OglasId")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("Sporocilo")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -254,6 +250,37 @@ namespace Nepremicnine_RGIS.Migrations
                     b.HasIndex("UporabnikId");
 
                     b.ToTable("ShranjenaIskanja", (string)null);
+                });
+
+            modelBuilder.Entity("Sporocilo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Cas")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("JePrebrano")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PosiljateljId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PovprasevanjeId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Vsebina")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PosiljateljId");
+
+                    b.HasIndex("PovprasevanjeId");
+
+                    b.ToTable("Sporocila", (string)null);
                 });
 
             modelBuilder.Entity("Uporabnik", b =>
@@ -462,6 +489,25 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Navigation("Uporabnik");
                 });
 
+            modelBuilder.Entity("Sporocilo", b =>
+                {
+                    b.HasOne("Uporabnik", "Posiljatelj")
+                        .WithMany()
+                        .HasForeignKey("PosiljateljId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Povprasevanje", "Povprasevanje")
+                        .WithMany("Sporocila")
+                        .HasForeignKey("PovprasevanjeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Posiljatelj");
+
+                    b.Navigation("Povprasevanje");
+                });
+
             modelBuilder.Entity("ZgodovinaIskanja", b =>
                 {
                     b.HasOne("Uporabnik", "Uporabnik")
@@ -478,6 +524,11 @@ namespace Nepremicnine_RGIS.Migrations
                     b.Navigation("Povprasevanja");
 
                     b.Navigation("Priljubljeni");
+                });
+
+            modelBuilder.Entity("Povprasevanje", b =>
+                {
+                    b.Navigation("Sporocila");
                 });
 
             modelBuilder.Entity("Uporabnik", b =>

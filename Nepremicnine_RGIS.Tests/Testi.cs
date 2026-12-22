@@ -849,5 +849,193 @@ namespace Nepremicnine_RGIS.Tests
             var izbrisan = await db.ShranjenaIskanja.FirstOrDefaultAsync(s => s.Id == iskanje.Id);
             Assert.IsNull(izbrisan);
         }
+
+        // ---- povprasevanja (komunikacija iskalec - najemodajalec) ----
+
+        private static PovprasevanjaController PovprasevanjaKontroler(BazaContext db, int? uporabnikId)
+        {
+            var identiteta = uporabnikId == null
+                ? new ClaimsIdentity()
+                : new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, uporabnikId.Value.ToString()) }, "Test");
+
+            return new PovprasevanjaController(db)
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identiteta) }
+                }
+            };
+        }
+
+        private static Povprasevanje DodajPovprasevanje(BazaContext db, int oglasId, int kupecId, bool jeZaprto = false)
+        {
+            var p = new Povprasevanje { OglasId = oglasId, KupecId = kupecId, JeZaprto = jeZaprto };
+            p.Sporocila.Add(new Sporocilo { PosiljateljId = kupecId, Vsebina = "Ali je stanovanje se prosto?" });
+            db.Povprasevanja.Add(p);
+            db.SaveChanges();
+            return p;
+        }
+
+        [TestMethod]
+        public async Task TestPosljiPovprasevanjeOK()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var dto = new PosljiPovprasevanjeDTO { OglasId = oglas.Id, Sporocilo = "Ali je ogled mozen jutri?" };
+
+            var result = await PovprasevanjaKontroler(db, kupec.Id).Poslji(dto);
+
+            var created = Assert.IsInstanceOfType<CreatedAtActionResult>(result.Result);
+            var povprasevanje = Assert.IsInstanceOfType<PovprasevanjeDTO>(created.Value);
+            Assert.AreEqual(1, povprasevanje.Sporocila.Count);
+            Assert.AreEqual("Ali je ogled mozen jutri?", povprasevanje.Sporocila[0].Vsebina);
+            Assert.AreEqual(kupec.Id, povprasevanje.Sporocila[0].PosiljateljId);
+            Assert.IsFalse(povprasevanje.JeZaprto);
+        }
+
+        [TestMethod]
+        public async Task TestPosljiPovprasevanjeBrezPrijave()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var dto = new PosljiPovprasevanjeDTO { OglasId = oglas.Id, Sporocilo = "Pozdravljeni" };
+
+            var result = await PovprasevanjaKontroler(db, null).Poslji(dto);
+
+            Assert.IsInstanceOfType<UnauthorizedObjectResult>(result.Result);
+            Assert.AreEqual(0, await db.Povprasevanja.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestPosljiPovprasevanjeNaSvojOglas()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            var dto = new PosljiPovprasevanjeDTO { OglasId = oglas.Id, Sporocilo = "Pozdravljeni" };
+
+            var result = await PovprasevanjaKontroler(db, prodajalec.Id).Poslji(dto);
+
+            Assert.IsInstanceOfType<BadRequestObjectResult>(result.Result);
+        }
+
+        [TestMethod]
+        public async Task TestPosljiPovprasevanjePodvojeno()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            DodajPovprasevanje(db, oglas.Id, kupec.Id);
+            var dto = new PosljiPovprasevanjeDTO { OglasId = oglas.Id, Sporocilo = "Se eno vprasanje" };
+
+            var result = await PovprasevanjaKontroler(db, kupec.Id).Poslji(dto);
+
+            Assert.IsInstanceOfType<ConflictObjectResult>(result.Result);
+            Assert.AreEqual(1, await db.Povprasevanja.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestPosljiPovprasevanjePoZaprtju()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var oglas = DodajOglas(db, prodajalec.Id);
+            DodajPovprasevanje(db, oglas.Id, kupec.Id, jeZaprto: true);
+            var dto = new PosljiPovprasevanjeDTO { OglasId = oglas.Id, Sporocilo = "Novo vprasanje" };
+
+            var result = await PovprasevanjaKontroler(db, kupec.Id).Poslji(dto);
+
+            Assert.IsInstanceOfType<CreatedAtActionResult>(result.Result);
+            Assert.AreEqual(2, await db.Povprasevanja.CountAsync());
+        }
+
+        [TestMethod]
+        public async Task TestPogovorVecSporocil()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var p = DodajPovprasevanje(db, DodajOglas(db, prodajalec.Id).Id, kupec.Id);
+
+            await PovprasevanjaKontroler(db, prodajalec.Id).PosljiSporocilo(p.Id, new NovoSporociloDTO { Vsebina = "Da, je prosto." });
+            await PovprasevanjaKontroler(db, kupec.Id).PosljiSporocilo(p.Id, new NovoSporociloDTO { Vsebina = "Super, hvala!" });
+            var result = await PovprasevanjaKontroler(db, kupec.Id).Podrobnosti(p.Id);
+
+            var sporocila = result.Value!.Sporocila;
+            Assert.AreEqual(3, sporocila.Count);
+            Assert.AreEqual(prodajalec.Id, sporocila[1].PosiljateljId);
+            Assert.AreEqual("Super, hvala!", sporocila[2].Vsebina);
+        }
+
+        [TestMethod]
+        public async Task TestSporociloTujec()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var tretji = DodajUporabnika(db, "tretji");
+            var p = DodajPovprasevanje(db, DodajOglas(db, prodajalec.Id).Id, kupec.Id);
+
+            var result = await PovprasevanjaKontroler(db, tretji.Id).PosljiSporocilo(p.Id, new NovoSporociloDTO { Vsebina = "Zivjo" });
+
+            Assert.AreEqual(403, Assert.IsInstanceOfType<ObjectResult>(result.Result).StatusCode);
+        }
+
+        [TestMethod]
+        public async Task TestNeprebranaSporocila()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var p = DodajPovprasevanje(db, DodajOglas(db, prodajalec.Id).Id, kupec.Id);
+            var kontroler = PovprasevanjaKontroler(db, prodajalec.Id);
+
+            var prej = await kontroler.Prejeta();
+            await kontroler.Podrobnosti(p.Id);
+            var potem = await kontroler.Prejeta();
+
+            Assert.AreEqual(1, prej.Value![0].SteviloNeprebranih);
+            Assert.AreEqual(0, potem.Value![0].SteviloNeprebranih);
+            // kupec svojega sporocila ne vidi kot neprebranega
+            var kupcevaPoslana = await PovprasevanjaKontroler(db, kupec.Id).Poslana();
+            Assert.AreEqual(0, kupcevaPoslana.Value![0].SteviloNeprebranih);
+        }
+
+        [TestMethod]
+        public async Task TestZapriInPisiVZaprto()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var p = DodajPovprasevanje(db, DodajOglas(db, prodajalec.Id).Id, kupec.Id);
+
+            var zaprto = await PovprasevanjaKontroler(db, prodajalec.Id).Zapri(p.Id);
+            var result = await PovprasevanjaKontroler(db, kupec.Id).PosljiSporocilo(p.Id, new NovoSporociloDTO { Vsebina = "Se kaj?" });
+
+            Assert.IsTrue(zaprto.Value!.JeZaprto);
+            Assert.IsInstanceOfType<BadRequestObjectResult>(result.Result);
+        }
+
+        [TestMethod]
+        public async Task TestIzbrisiPovprasevanje()
+        {
+            var db = NovaBaza();
+            var prodajalec = DodajUporabnika(db, "prodajalec");
+            var kupec = DodajUporabnika(db, "kupec");
+            var p = DodajPovprasevanje(db, DodajOglas(db, prodajalec.Id).Id, kupec.Id);
+
+            var tuj = await PovprasevanjaKontroler(db, prodajalec.Id).Izbrisi(p.Id);
+            var svoj = await PovprasevanjaKontroler(db, kupec.Id).Izbrisi(p.Id);
+
+            Assert.AreEqual(403, Assert.IsInstanceOfType<ObjectResult>(tuj).StatusCode);
+            Assert.IsInstanceOfType<NoContentResult>(svoj);
+            Assert.AreEqual(0, await db.Povprasevanja.CountAsync());
+            Assert.AreEqual(0, await db.Sporocila.CountAsync());
+        }
     }
 }
