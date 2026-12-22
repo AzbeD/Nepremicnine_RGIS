@@ -708,6 +708,120 @@ namespace Nepremicnine_RGIS.Tests
             Assert.IsTrue(posodobljeno.ObvestilaVklopljena);
         }
 
+
+
+        // Za razvrscanje rezultatu iskanj
+        [TestMethod]
+        public async Task TestRazvrscanjeRezultatov()
+        {
+            using var db = NovaBaza();
+            var uporabnik = DodajUporabnika(db, "TestniUporabnik");
+
+            db.Oglasi.AddRange(
+                new Oglas
+                {
+                    ProdajalecId = uporabnik.Id,
+                    Naslov = "Oglas A",
+                    Opis = "Testni oglas A",
+                    Cena = 200000,
+                    Lokacija = "Maribor",
+                    Kvadratura = 80,
+                    SteviloSob = 3,
+                    Tip = TipNepremicnine.Stanovanje,
+                    DatumObjave = DateTime.UtcNow.AddDays(-3)
+                },
+                new Oglas
+                {
+                    ProdajalecId = uporabnik.Id,
+                    Naslov = "Oglas B",
+                    Opis = "Testni oglas B",
+                    Cena = 100000,
+                    Lokacija = "Maribor",
+                    Kvadratura = 60,
+                    SteviloSob = 2,
+                    Tip = TipNepremicnine.Stanovanje,
+                    DatumObjave = DateTime.UtcNow.AddDays(-1)
+                },
+                new Oglas
+                {
+                    ProdajalecId = uporabnik.Id,
+                    Naslov = "Oglas C",
+                    Opis = "Testni oglas C",
+                    Cena = 150000,
+                    Lokacija = "Maribor",
+                    Kvadratura = 70,
+                    SteviloSob = 3,
+                    Tip = TipNepremicnine.Stanovanje,
+                    DatumObjave = DateTime.UtcNow.AddDays(-2)
+                }
+            );
+
+            await db.SaveChangesAsync();
+            var kontroler = IskanjeKontroler(db, null);
+
+            // Tuki dobimo glede na ceno narascajoce
+            var kriterijCenaAsc = new IskanjeDTO
+            {
+                RazvrstiPo = "cena",
+                Smer = "asc"
+            };
+            var rezultatCenaAsc = await kontroler.Isci(kriterijCenaAsc);
+            var oglasiCenaAsc = rezultatCenaAsc.Value;
+            Assert.IsNotNull(oglasiCenaAsc);
+            Assert.AreEqual(100000, oglasiCenaAsc[0].Cena);
+            Assert.AreEqual(150000, oglasiCenaAsc[1].Cena);
+            Assert.AreEqual(200000, oglasiCenaAsc[2].Cena);
+
+            // Tuki pa isto ampak padajoce
+            var kriterijCenaDesc = new IskanjeDTO
+            {
+                RazvrstiPo = "cena",
+                Smer = "desc"
+            };
+            var rezultatCenaDesc = await kontroler.Isci(kriterijCenaDesc);
+            var oglasiCenaDesc = rezultatCenaDesc.Value;
+            Assert.IsNotNull(oglasiCenaDesc);
+            Assert.AreEqual(200000, oglasiCenaDesc[0].Cena);
+            Assert.AreEqual(150000, oglasiCenaDesc[1].Cena);
+            Assert.AreEqual(100000, oglasiCenaDesc[2].Cena);
+
+            // Tuki po datumi najstrajesi najprej
+            var kriterijDatumAsc = new IskanjeDTO
+            {
+                RazvrstiPo = "datum",
+                Smer = "asc"
+            };
+            var rezultatDatumAsc = await kontroler.Isci(kriterijDatumAsc);
+            var oglasiDatumAsc = rezultatDatumAsc.Value;
+            Assert.IsNotNull(oglasiDatumAsc);
+            Assert.AreEqual("Oglas A", oglasiDatumAsc[0].Naslov);
+            Assert.AreEqual("Oglas C", oglasiDatumAsc[1].Naslov);
+            Assert.AreEqual("Oglas B", oglasiDatumAsc[2].Naslov);
+
+            // Po datumi najnovejsi 
+            var kriterijDatumDesc = new IskanjeDTO
+            {
+                RazvrstiPo = "datum",
+                Smer = "desc"
+            };
+            var rezultatDatumDesc = await kontroler.Isci(kriterijDatumDesc);
+            var oglasiDatumDesc = rezultatDatumDesc.Value;
+            Assert.IsNotNull(oglasiDatumDesc);
+            Assert.AreEqual("Oglas B", oglasiDatumDesc[0].Naslov);
+            Assert.AreEqual("Oglas C", oglasiDatumDesc[1].Naslov);
+            Assert.AreEqual("Oglas A", oglasiDatumDesc[2].Naslov);
+
+            // Tuki pa je privzeto ce nc ne damo
+            var kriterijPrivzeto = new IskanjeDTO();
+            var rezultatPrivzeto = await kontroler.Isci(kriterijPrivzeto);
+            var oglasiPrivzeto = rezultatPrivzeto.Value;
+            Assert.IsNotNull(oglasiPrivzeto);
+            Assert.AreEqual("Oglas B", oglasiPrivzeto[0].Naslov);
+            Assert.AreEqual("Oglas C", oglasiPrivzeto[1].Naslov);
+            Assert.AreEqual("Oglas A", oglasiPrivzeto[2].Naslov);
+        }
+
+
         [TestMethod] // za brisanje shranjenega iskanja
         public async Task TestIzbrisiShranjenoIskanje()
         {
@@ -735,7 +849,5 @@ namespace Nepremicnine_RGIS.Tests
             var izbrisan = await db.ShranjenaIskanja.FirstOrDefaultAsync(s => s.Id == iskanje.Id);
             Assert.IsNull(izbrisan);
         }
-
-
     }
 }
