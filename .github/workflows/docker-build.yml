@@ -55,6 +55,7 @@ jobs:
           reports: TestResults/**/*.cobertura.xml
           targetdir: CoverageReport
           reporttypes: HtmlInLine;MarkdownSummaryGithub
+          classfilters: "-Nepremicnine_RGIS.Migrations.*;-Program;-*.BazaContextModelSnapshot"
 
       - name: CoverageSummary
         if: always()
