@@ -22,4 +22,6 @@ public class ShranjenoIskanjeDTO
     public int? SteviloSob { get; set; }
     public TipNepremicnine? Tip { get; set; }
     public DateTime DatumShranjevanja { get; set; }
+    public string? RazvrstiPo { get; set; }
+    public string? Smer { get; set; }
 }
